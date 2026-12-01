@@ -40,6 +40,8 @@
     over DISPLAY_FADE_IN_MS).
   - Sleep mode for the night: the LED is off and the display shows a small moon.
     Hold the button for 2 s, or use the switch on the web page, to turn it on or off.
+    A sleep schedule, set on the web page, turns it on and off by itself at set times on
+    the chosen days (local time, TIME_ZONE).
   - All readings are also printed at 115200 baud (Serial Monitor / Serial Plotter).
   - Wi-Fi gets the time from the internet and uses the fixed address FIXED_IP.
     After 10 s without Wi-Fi a small no Wi-Fi icon appears in the display's top line.
@@ -291,9 +293,14 @@ constexpr bool USE_FIXED_IP = true;
 const IPAddress FIXED_IP(192, 168, 178, 40);
 const IPAddress ROUTER_IP(192, 168, 178, 1);  // gateway, also asked for names (DNS)
 const IPAddress SUBNET_MASK(255, 255, 255, 0);
-// Internet time servers. The clock runs on UTC; the web page shows local time.
+// Internet time servers. The clock and the history run on UTC; the web page shows the
+// browser's local time.
 constexpr char NTP_SERVER_1[] = "pool.ntp.org";
 constexpr char NTP_SERVER_2[] = "time.google.com";
+// Local time for the sleep schedule, as a POSIX time zone rule. This one is Central
+// European Time with summer time from the last Sunday in March to the last Sunday in
+// October (Germany, Switzerland, Austria, France ...).
+constexpr char TIME_ZONE[] = "CET-1CEST,M3.5.0,M10.5.0/3";
 // The display shows the no Wi-Fi icon after this long without a connection, so it doesn't
 // blink at the start or when the router drops the monitor for a moment
 constexpr uint32_t WIFI_ICON_DELAY_MS = 10000;
@@ -305,7 +312,7 @@ Adafruit_BMP5xx bmp;
 Adafruit_VEML7700 veml;
 Adafruit_SGP40 sgp;
 VocAlgorithmParams vocAlgorithm;  // Sensirion's VOC index algorithm and what it has learned
-Preferences settings;             // keeps sleep mode and brightness through a restart
+Preferences settings;             // keeps sleep mode, its schedule and brightness through a restart
 
 // The status icons in the top line of the display, as high as the text (8 pixels).
 // Moon while sleep mode is on: 8 x 8, the last column empty.
@@ -387,6 +394,9 @@ Fade displayLevel;           // the display's brightness now, in % (FADE_OFF_LEV
 uint8_t oledContrast = 0;    // what the display is set to
 
 bool sleepMode = false;
+// Off at first. The page sends the times and days when the schedule is switched on.
+SleepSchedule schedule = {false, 22 * 60, 7 * 60, 0x1F};
+uint32_t scheduleDone = 0;  // the last start or wake time the schedule has acted on (UTC seconds)
 bool wifiLost = false;  // no Wi-Fi for WIFI_ICON_DELAY_MS: the display shows the no Wi-Fi icon
 bool sleepMessageShown = false;  // the display confirms a long press
 uint32_t sleepMessageSince = 0;
@@ -1011,6 +1021,105 @@ void toggleSleepMode() {
   displayWake();
 }
 
+// ---------- Sleep schedule ----------
+// The web page sets a start time, a wake time and the days. Sleep mode goes on at each
+// start time and off at each wake time; only these moments switch it, so a press of the
+// button or the web switch in between lasts until the next one. The last moment acted on
+// is saved: after a restart, or a power cut over a start time, the monitor catches up
+// once and doesn't undo a press.
+
+// UTC seconds of a local time: `minutes` after midnight, `dayOffset` days after `today`
+time_t localToUtc(const tm &today, int dayOffset, uint16_t minutes) {
+  tm t = today;
+  t.tm_mday += dayOffset;
+  t.tm_hour = minutes / 60;
+  t.tm_min = minutes % 60;
+  t.tm_sec = 0;
+  t.tm_isdst = -1;  // mktime works out whether summer time applies on that day
+  return mktime(&t);
+}
+
+// The schedule's last start or wake time at or before `now`, 0 if there was none in the
+// last week (no day chosen). isStart tells which of the two it was.
+time_t lastScheduleChange(time_t now, bool &isStart) {
+  tm today;
+  localtime_r(&now, &today);
+  int weekday = (today.tm_wday + 6) % 7;         // 0 = Monday ... 6 = Sunday
+  int wakeDay = schedule.end <= schedule.start;  // 1 = wakes the next morning
+  time_t latest = 0;
+  isStart = false;
+  for (int day = -7; day <= 0; day++) {  // the days on which a sleep period may have started
+    if (!(schedule.days & (1 << ((weekday + day + 7) % 7)))) continue;
+    time_t from = localToUtc(today, day, schedule.start);
+    time_t to = localToUtc(today, day + wakeDay, schedule.end);
+    if (from <= now && from > latest) {
+      latest = from;
+      isStart = true;
+    }
+    if (to <= now && to > latest) {
+      latest = to;
+      isStart = false;
+    }
+  }
+  return latest;
+}
+
+// Acts on a start or wake time that has passed since the last one acted on. Right after
+// the web page has saved a schedule (justSaved), only a start acts: inside a sleep period
+// sleep mode goes on at once, but a wake time that has passed doesn't switch it off.
+void applySchedule(bool justSaved) {
+  if (!schedule.on || !clockSet()) return;
+  bool isStart;
+  time_t change = lastScheduleChange(time(nullptr), isStart);
+  if (change <= (time_t)scheduleDone) return;
+  scheduleDone = change;
+  settings.putUInt("scheduledone", scheduleDone);
+  if (justSaved && !isStart) return;
+  Serial.println(isStart ? F("Sleep schedule: start time") : F("Sleep schedule: wake time"));
+  setSleepMode(isStart);
+}
+
+// Checks the schedule once a second
+void updateSchedule() {
+  static uint32_t lastCheck = 0;
+  if (millis() - lastCheck < 1000) return;
+  lastCheck = millis();
+  applySchedule(false);
+}
+
+void printSchedule() {
+  if (!schedule.on) {
+    Serial.println(F("Sleep schedule: off"));
+    return;
+  }
+  static const char *const DAY_NAMES[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+  Serial.printf("Sleep schedule: %02u:%02u-%02u:%02u%s, on", schedule.start / 60, schedule.start % 60,
+                schedule.end / 60, schedule.end % 60, schedule.end <= schedule.start ? " (wakes the next day)" : "");
+  for (int i = 0; i < 7; i++) {
+    if (schedule.days & (1 << i)) Serial.printf(" %s", DAY_NAMES[i]);
+  }
+  Serial.println(schedule.days ? "" : " no day");
+}
+
+// From the web page. Returns whether sleep mode is on now.
+bool setSchedule(const SleepSchedule &wanted) {
+  schedule = wanted;
+  settings.putBytes("schedule", &schedule, sizeof schedule);
+  printSchedule();
+  applySchedule(true);
+  return sleepMode;
+}
+
+// The saved schedule, or the default (off) if there is none or it doesn't make sense
+void loadSchedule() {
+  SleepSchedule saved;
+  if (settings.getBytes("schedule", &saved, sizeof saved) == sizeof saved && saved.start < 1440 &&
+      saved.end < 1440 && saved.start != saved.end && saved.days < 0x80) {
+    schedule = saved;
+  }
+  scheduleDone = settings.getUInt("scheduledone", 0);
+}
+
 // ---------- Brightness ----------
 
 // min at 0 %, max at 100 %, the same factor for every % in between. Below 0 % (fading
@@ -1457,10 +1566,10 @@ void updateWifi() {
     if (connected) {
       Serial.printf("Wi-Fi connected, web page at http://%s/\n", WiFi.localIP().toString().c_str());
       if (!timeStarted) {
-        configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);  // UTC, updated every 3 hours
+        configTzTime(TIME_ZONE, NTP_SERVER_1, NTP_SERVER_2);  // updated every 3 hours
         timeStarted = true;
       }
-      webBegin(CO2_LIMITS, VOC_LIMITS, setSleepMode, setBrightness);  // only the first time
+      webBegin(CO2_LIMITS, VOC_LIMITS, setSleepMode, setSchedule, setBrightness);  // only the first time
     } else {
       Serial.println(F("Wi-Fi lost, reconnecting"));
       lostSince = millis();
@@ -1530,6 +1639,15 @@ void printStatus() {
   if (scdFound) printScdPressure();
   printBrightness();
   Serial.printf("Sleep mode: %s\n", sleepMode ? "on (LED off)" : "off");
+  printSchedule();
+  if (clockSet()) {
+    time_t now = time(nullptr);
+    tm local;
+    localtime_r(&now, &local);
+    char text[32];
+    strftime(text, sizeof text, "%Y-%m-%d %H:%M %Z", &local);
+    Serial.printf("Local time: %s\n", text);
+  }
   historyPrintStatus(Serial);
 }
 
@@ -1635,6 +1753,10 @@ void setup() {
   settings.begin("co2monitor");
   sleepMode = settings.getBool("sleep", false);
   if (sleepMode) Serial.println(F("Sleep mode on: LED off"));
+  loadSchedule();
+  // The clock may still run from before a restart, so the schedule needs the time zone now
+  setenv("TZ", TIME_ZONE, 1);
+  tzset();
   autoBrightness = settings.getBool("autobright", true);
 
   // The saved level is used until the light sensor's first reading (on Auto, about 1 s
@@ -1719,9 +1841,10 @@ void loop() {
   updateWarmup();
   readSensors();
   saveBrightnessWhenDue();
+  updateSchedule();
   updateLights();
   webLoop({co2Ppm, temperatureC, humidityPct, pressureHpa, lightLux, vocIndex, vocLearnSecondsLeft(),
-           warmupSecondsLeft(), sleepMode, brightness, autoBrightness});
+           warmupSecondsLeft(), sleepMode, schedule, brightness, autoBrightness});
 
   if (displayOn) {
     if (sleepMessageShown && millis() - sleepMessageSince >= SLEEP_MESSAGE_MS) {

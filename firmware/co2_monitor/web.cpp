@@ -19,10 +19,11 @@ constexpr uint32_t MAX_SPAN_DAYS = 45 * SECONDS_PER_DAY;    // calendar markers
 
 static WebServer server(80);
 static bool started = false;
-static LiveValues live = {0, NAN, NAN, NAN, NAN, 0, 0, 0, false, 0, true};
+static LiveValues live = {0, NAN, NAN, NAN, NAN, 0, 0, 0, false, {false, 0, 0, 0}, 0, true};
 static uint16_t co2Limit[3];
 static uint16_t vocLimit[3];
 static void (*sleepModeSetter)(bool on) = nullptr;
+static bool (*scheduleSetter)(const SleepSchedule &schedule) = nullptr;
 static uint8_t (*brightnessSetter)(int level) = nullptr;
 
 // Sends everything printed to it as one HTTP answer, in pieces ("chunked"),
@@ -83,6 +84,19 @@ static bool readSpan(uint32_t maxSpan, uint32_t &from, uint32_t &to) {
   return true;
 }
 
+// The sleep schedule as JSON: {"on":true,"start":1350,"end":420,"days":31}
+static void printSchedule(Print &out, const SleepSchedule &s) {
+  out.printf("{\"on\":%s,\"start\":%u,\"end\":%u,\"days\":%u}", s.on ? "true" : "false", s.start, s.end, s.days);
+}
+
+// Reads a whole number 0..max. Returns false if it is missing or not such a number.
+static bool readNumber(const char *name, long max, long &value) {
+  String text = server.arg(name);
+  if (text.length() < 1 || text.length() > 4 || strspn(text.c_str(), "0123456789") != text.length()) return false;
+  value = text.toInt();
+  return value <= max;
+}
+
 static void handlePage() {
   server.sendHeader("Content-Encoding", "gzip");
   server.sendHeader("Cache-Control", "no-cache");
@@ -106,9 +120,10 @@ static void handleNow() {
   printJsonNumber(out, "voc", live.vocIndex > 0 ? live.vocIndex : NAN, 0);
   out.printf(",\"vocLearnLeft\":%lu,\"vocLimits\":[%u,%u,%u]", (unsigned long)live.vocLearnSecondsLeft, vocLimit[0],
              vocLimit[1], vocLimit[2]);
-  out.printf(",\"sleep\":%s,\"brightness\":%u,\"autoBrightness\":%s,\"limits\":[%u,%u,%u],\"rssi\":%d}",
-             live.sleepMode ? "true" : "false", live.brightness, live.autoBrightness ? "true" : "false", co2Limit[0],
-             co2Limit[1], co2Limit[2], WiFi.RSSI());
+  out.printf(",\"sleep\":%s,\"schedule\":", live.sleepMode ? "true" : "false");
+  printSchedule(out, live.schedule);
+  out.printf(",\"brightness\":%u,\"autoBrightness\":%s,\"limits\":[%u,%u,%u],\"rssi\":%d}", live.brightness,
+             live.autoBrightness ? "true" : "false", co2Limit[0], co2Limit[1], co2Limit[2], WiFi.RSSI());
 }
 
 static void handleSleep() {
@@ -120,6 +135,22 @@ static void handleSleep() {
   live.sleepMode = on == "1";
   sleepModeSetter(live.sleepMode);
   server.send(200, "application/json", live.sleepMode ? "{\"sleep\":true}" : "{\"sleep\":false}");
+}
+
+// on=0|1, start and end = minutes after midnight (not equal), days = 0..127
+static void handleSchedule() {
+  long on, start, end, days;
+  if (!readNumber("on", 1, on) || !readNumber("start", 1439, start) || !readNumber("end", 1439, end) ||
+      !readNumber("days", 127, days) || start == end) {
+    server.send(400, "text/plain", "Needs on=0|1, start and end = 0..1439 (minutes after midnight, not equal), days=0..127");
+    return;
+  }
+  live.schedule = {on == 1, (uint16_t)start, (uint16_t)end, (uint8_t)days};
+  live.sleepMode = scheduleSetter(live.schedule);
+  ChunkedResponse out("application/json");
+  out.print("{\"schedule\":");
+  printSchedule(out, live.schedule);
+  out.printf(",\"sleep\":%s}", live.sleepMode ? "true" : "false");
 }
 
 // auto=1, or level=0..100 (whole %)
@@ -169,11 +200,12 @@ static void handleData() {
 }
 
 void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], void (*setSleepMode)(bool on),
-              uint8_t (*setBrightness)(int level)) {
+              bool (*setSchedule)(const SleepSchedule &schedule), uint8_t (*setBrightness)(int level)) {
   if (started) return;
   memcpy(co2Limit, co2Limits, sizeof co2Limit);
   memcpy(vocLimit, vocLimits, sizeof vocLimit);
   sleepModeSetter = setSleepMode;
+  scheduleSetter = setSchedule;
   brightnessSetter = setBrightness;
 
   // Lets a copy of the page opened on the PC ask the monitor (index.html?device=<address>)
@@ -184,6 +216,7 @@ void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], void (*s
   server.on("/api/days", HTTP_GET, handleDays);
   server.on("/api/data", HTTP_GET, handleData);
   server.on("/api/sleep", HTTP_POST, handleSleep);
+  server.on("/api/schedule", HTTP_POST, handleSchedule);
   server.on("/api/brightness", HTTP_POST, handleBrightness);
   server.onNotFound([]() {
     server.send(404, "text/plain", "Not found");

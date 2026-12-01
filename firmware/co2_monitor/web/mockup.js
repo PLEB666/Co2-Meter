@@ -37,14 +37,14 @@
     return buf;
   }
 
-  const device = {sleep: false, auto: true, level: 50};
+  const device = {sleep: false, auto: true, level: 50, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
   function answer(path, q) {
     const t = nowS(), last = t - t % 60 - 60;
     if (path === '/api/now') {
       const x = values(t), j = k => (Math.random() - 0.5) * k;
       return {time: t, clock: true, uptime: t - START, warmup: 0, co2: Math.round(x.co2 + j(10)), temperature: +(x.tmp + j(0.05)).toFixed(2),
         humidity: +(x.hum + j(0.4)).toFixed(1), pressure: +(x.pres + j(0.1)).toFixed(2), light: +(120 + j(10)).toFixed(1), voc: Math.round(x.voc + j(4)),
-        vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, brightness: device.auto ? 40 : device.level,
+        vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, schedule: device.schedule, brightness: device.auto ? 40 : device.level,
         autoBrightness: device.auto, limits: [600, 1000, 1500], rssi: -48};
     }
     if (path === '/api/info') {
@@ -59,6 +59,10 @@
     }
     if (path === '/api/data') return records(+q.get('res'), +q.get('from'), +q.get('to'));
     if (path === '/api/sleep') return {sleep: device.sleep = q.get('on') === '1'};
+    if (path === '/api/schedule') {
+      device.schedule = {on: q.get('on') === '1', start: +q.get('start'), end: +q.get('end'), days: +q.get('days')};
+      return {schedule: device.schedule, sleep: device.sleep};
+    }
     if (path === '/api/brightness') {
       device.auto = q.get('auto') === '1';
       if (!device.auto) device.level = +q.get('level');

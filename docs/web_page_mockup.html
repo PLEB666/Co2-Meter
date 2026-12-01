@@ -65,6 +65,34 @@ h1{font-size:22px;font-weight:600;margin:0}
 .bright input:disabled,.bright input:disabled+.pct{opacity:.4;cursor:default}
 .pct{min-width:2.9em;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
 .bright .switch{border:0;background:none;height:30px;padding:0 6px}
+.sleepbox{position:relative;z-index:21;display:inline-flex;align-items:center;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.sleepbox button{border:0;background:none;height:32px}
+#schedbtn{display:inline-flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 7px 7px 0;color:var(--sub);font-variant-numeric:tabular-nums}
+#schedbtn svg{width:15px;height:15px;flex:none}
+#schedbtn.on{color:var(--ink)}
+#schedbtn.on svg{color:var(--acc)}
+#schedbtn[aria-expanded=true]{background:var(--bg)}
+#schedback{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);animation:fade .15s}
+:root[data-theme=dark] #schedback{background:rgba(0,0,0,.62)}
+#schedcard{position:absolute;z-index:22;box-shadow:0 12px 32px rgba(0,0,0,.28);animation:pop .15s}
+#schedcard::before{content:'';position:absolute;top:-6px;left:var(--ax);width:10px;height:10px;background:var(--card);border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.schedhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.schedhead .switch{border:0;background:none;padding:0 2px}
+.times{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:12px}
+.pick{display:flex;align-items:center;gap:2px;font-size:22px;font-weight:600}
+.wheel{width:52px;height:108px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:8px;text-align:center;
+font-variant-numeric:tabular-nums;background:linear-gradient(var(--bg),var(--bg)) 0 36px/100% 36px no-repeat;
+-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{height:36px;line-height:36px;scroll-snap-align:center;font-weight:400;color:var(--sub);cursor:pointer}
+.wheel .c{font-weight:600;color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:320px}
+.days button{width:100%;max-width:40px;height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%;justify-self:center;font-size:13px;color:var(--sub);transition:background .15s,border-color .15s,color .15s}
+.days button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+#schedcard.off .times,#schedcard.off .days{opacity:.45}
+#schedsum{margin:10px 0 12px}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tiles .card{grid-column:span 2}
 .tiles .air{grid-column:span 3}
@@ -146,12 +174,31 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
       <span id="brightval" class="pct">–</span>
       <button id="autobright" class="switch" role="switch" aria-checked="false" disabled>Auto<span class="track"><span class="knob"></span></span></button>
     </div>
-    <button id="sleep" class="switch" role="switch" aria-checked="false" disabled title="Turns the LED off and shows a moon on the display. Holding the monitor's button for 2 s does the same."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep mode<span class="track"><span class="knob"></span></span></button>
+    <div class="sleepbox" role="group" aria-label="Sleep mode and its schedule">
+      <button id="sleep" class="switch" role="switch" aria-checked="false" disabled title="Turns the LED off and shows a moon on the display. Holding the monitor's button for 2 s does the same."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep mode<span class="track"><span class="knob"></span></span></button>
+      <button id="schedbtn" aria-expanded="false" aria-controls="schedcard" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span id="schedtext">Schedule</span></button>
+    </div>
     <div class="seg" id="theme" role="group" aria-label="Colour theme">
       <button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
     </div>
   </div>
 </header>
+
+<div id="schedback" hidden></div>
+<div class="card" id="schedcard" role="dialog" aria-modal="true" aria-label="Sleep schedule" hidden>
+  <div class="schedhead">
+    <span class="day">Sleep schedule</span>
+    <button id="schedon" class="switch" role="switch" aria-checked="false">On<span class="track"><span class="knob"></span></span></button>
+  </div>
+  <div class="times">
+    <div><p class="lbl">Sleep from</p><div class="pick"><div class="wheel" id="w0" data-max="23" aria-label="Sleep from, hour"></div>:<div class="wheel" id="w1" data-max="59" aria-label="Sleep from, minute"></div></div></div>
+    <div><p class="lbl">Wake at</p><div class="pick"><div class="wheel" id="w2" data-max="23" aria-label="Wake at, hour"></div>:<div class="wheel" id="w3" data-max="59" aria-label="Wake at, minute"></div></div></div>
+  </div>
+  <p class="lbl">Days</p>
+  <div class="days" id="days" role="group" aria-label="Days on which sleep mode goes on"></div>
+  <p id="schedsum" class="hint"></p>
+  <div class="line"><button id="schedsave" class="primary">Save</button><button id="schedcancel">Cancel</button></div>
+</div>
 
 <section class="tiles">
   <div class="card air"><p class="lbl">CO<sub>2</sub></p><div class="val"><span id="co2" class="big">–</span><span class="sub">ppm</span><span id="badge" class="badge"></span></div></div>
@@ -258,14 +305,14 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     return buf;
   }
 
-  const device = {sleep: false, auto: true, level: 50};
+  const device = {sleep: false, auto: true, level: 50, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
   function answer(path, q) {
     const t = nowS(), last = t - t % 60 - 60;
     if (path === '/api/now') {
       const x = values(t), j = k => (Math.random() - 0.5) * k;
       return {time: t, clock: true, uptime: t - START, warmup: 0, co2: Math.round(x.co2 + j(10)), temperature: +(x.tmp + j(0.05)).toFixed(2),
         humidity: +(x.hum + j(0.4)).toFixed(1), pressure: +(x.pres + j(0.1)).toFixed(2), light: +(120 + j(10)).toFixed(1), voc: Math.round(x.voc + j(4)),
-        vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, brightness: device.auto ? 40 : device.level,
+        vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, schedule: device.schedule, brightness: device.auto ? 40 : device.level,
         autoBrightness: device.auto, limits: [600, 1000, 1500], rssi: -48};
     }
     if (path === '/api/info') {
@@ -280,6 +327,10 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     }
     if (path === '/api/data') return records(+q.get('res'), +q.get('from'), +q.get('to'));
     if (path === '/api/sleep') return {sleep: device.sleep = q.get('on') === '1'};
+    if (path === '/api/schedule') {
+      device.schedule = {on: q.get('on') === '1', start: +q.get('start'), end: +q.get('end'), days: +q.get('days')};
+      return {schedule: device.schedule, sleep: device.sleep};
+    }
     if (path === '/api/brightness') {
       device.auto = q.get('auto') === '1';
       if (!device.auto) device.level = +q.get('level');
@@ -405,6 +456,139 @@ async function toggleSleep() {
   showLive();
 }
 
+// ---------- Sleep schedule ----------
+// Sleep mode goes on at the start time and off at the wake time, on the chosen days (the
+// days on which it goes on). The card edits a copy (plan); Save sends it to the monitor.
+const ROW = 36;  // height of one number in a time wheel, px
+const WEEKDAYS = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString([], {weekday: 'short'}));  // Monday first
+const hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+let plan = null;  // the schedule in the open card: {on, start, end, days}, start and end in minutes after midnight
+
+// The chosen days, runs of three or more shortened: "Mon-Fri, Sun"
+function daysText(days) {
+  if (days === 127) return 'every day';
+  const parts = [];
+  for (let i = 0; i < 7; i++) {
+    if (!(days >> i & 1)) continue;
+    let j = i;
+    while (j < 6 && days >> (j + 1) & 1) j++;
+    parts.push(j - i >= 2 ? WEEKDAYS[i] + '-' + WEEKDAYS[j] : WEEKDAYS.slice(i, j + 1).join(', '));
+    i = j;
+  }
+  return parts.join(', ');
+}
+
+function scheduleText(p) {
+  return p.end < p.start
+    ? `Sleep mode goes on at ${hm(p.start)} on ${daysText(p.days)} and off at ${hm(p.end)} the next day.`
+    : `Sleep mode goes on at ${hm(p.start)} and off at ${hm(p.end)} on ${daysText(p.days)}.`;
+}
+
+const wheelValue = w => Math.max(0, Math.min(+w.dataset.max, Math.round(w.scrollTop / ROW)));
+function markWheel(w, v) {
+  [...w.children].forEach((c, i) => c.classList.toggle('c', i === v + 1));  // the first child is a spacer
+  w.setAttribute('aria-valuenow', v);
+  w.setAttribute('aria-valuetext', pad(v));
+}
+function setWheel(w, v, smooth) {
+  w.scrollTo({top: v * ROW, behavior: smooth ? 'smooth' : 'instant'});
+  markWheel(w, v);
+}
+
+// A time wheel: swipe, mouse wheel (one number per notch), arrow keys or a tap on a number
+function makeWheel(w) {
+  const max = +w.dataset.max;
+  let timer = 0, want = null, sum = 0;
+  w.tabIndex = 0;
+  w.setAttribute('role', 'spinbutton');
+  w.setAttribute('aria-valuemin', 0);
+  w.setAttribute('aria-valuemax', max);
+  w.innerHTML = '<div></div>' + [...Array(max + 1)].map((_, i) => `<div>${pad(i)}</div>`).join('') + '<div></div>';
+  const settle = () => { clearTimeout(timer); timer = setTimeout(() => { want = null; readWheels(); }, 150); };
+  const step = d => { want = Math.max(0, Math.min(max, (want ?? wheelValue(w)) + d)); setWheel(w, want, true); settle(); };
+  w.onscroll = () => { if (want == null) markWheel(w, wheelValue(w)); settle(); };
+  w.addEventListener('wheel', e => {
+    e.preventDefault();
+    sum += e.deltaY;
+    if (Math.abs(e.deltaY) >= 50 || Math.abs(sum) >= ROW) { step(Math.sign(sum)); sum = 0; }
+  }, {passive: false});
+  w.onkeydown = e => {
+    const d = {ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5}[e.key];
+    if (d) { e.preventDefault(); step(d); }
+  };
+  w.onclick = e => {
+    const i = [...w.children].indexOf(e.target) - 1;
+    if (i >= 0 && i <= max) step(i - (want ?? wheelValue(w)));
+  };
+}
+
+function readWheels() {
+  if (!plan) return;
+  const v = [0, 1, 2, 3].map(i => wheelValue($('w' + i)));
+  plan.start = v[0] * 60 + v[1];
+  plan.end = v[2] * 60 + v[3];
+  showPlan();
+}
+
+function showPlan() {
+  const p = plan, sum = $('schedsum');
+  $('schedon').setAttribute('aria-checked', p.on);
+  $('schedcard').classList.toggle('off', !p.on);
+  document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', !!(p.days >> i & 1)));
+  let text = scheduleText(p), err = false;
+  if (p.start === p.end) { text = 'Sleep and wake time can’t be the same.'; err = true; }
+  else if (!p.on) text = 'Off: sleep mode only changes with the switch or the monitor’s button.';
+  else if (!p.days) { text = 'Pick at least one day.'; err = true; }
+  sum.textContent = text;
+  sum.className = 'hint' + (err ? ' err' : '');
+  $('schedsave').disabled = err;
+}
+
+// The popup hangs below the sleep box, over the darkened page, with its right edge under
+// the box's where there is room; the little arrow on top points at the clock
+function placeSchedule() {
+  const c = $('schedcard'), box = document.querySelector('.sleepbox').getBoundingClientRect(), b = $('schedbtn').getBoundingClientRect();
+  const page = document.documentElement.clientWidth, w = Math.min(360, page - 32), left = Math.max(16, Math.min(box.right - w, page - 16 - w));
+  c.style.width = w + 'px';
+  c.style.left = left + scrollX + 'px';
+  c.style.top = box.bottom + 10 + scrollY + 'px';
+  c.style.setProperty('--ax', b.left + b.width / 2 - left - 6 + 'px');
+}
+
+// byKeyboard: opened with Enter or Space, so the focus moves into the popup
+function openSchedule(byKeyboard) {
+  plan = Object.assign({}, live.schedule);
+  $('schedback').hidden = $('schedcard').hidden = false;
+  $('schedbtn').setAttribute('aria-expanded', true);
+  placeSchedule();
+  [Math.floor(plan.start / 60), plan.start % 60, Math.floor(plan.end / 60), plan.end % 60].forEach((v, i) => setWheel($('w' + i), v));
+  showPlan();
+  if (byKeyboard) $('schedon').focus();
+}
+
+function closeSchedule() {
+  plan = null;
+  if ($('schedcard').contains(document.activeElement)) $('schedbtn').focus();
+  $('schedback').hidden = $('schedcard').hidden = true;
+  $('schedbtn').setAttribute('aria-expanded', false);
+}
+
+async function saveSchedule() {
+  const p = plan;
+  $('schedsave').disabled = true;
+  liveToken++;  // a reading already on its way still has the old schedule
+  try {
+    const r = await (await get(`/api/schedule?on=${+p.on}&start=${p.start}&end=${p.end}&days=${p.days}`, {method: 'POST'})).json();
+    Object.assign(live, {schedule: r.schedule, sleep: r.sleep});
+    closeSchedule();
+  } catch (e) {
+    $('schedsum').textContent = 'Couldn’t reach the monitor. Try again.';
+    $('schedsum').className = 'hint err';
+  }
+  $('schedsave').disabled = false;
+  showLive();
+}
+
 // Brightness of the display and LED together. Auto: the light sensor sets it.
 // Moving the slider switches Auto off and sends the level while it moves, one request
 // at a time, always the newest level.
@@ -475,6 +659,11 @@ function showLive() {
     $('sleep').disabled = !ok;
     $('sleep').setAttribute('aria-checked', !!(live && live.sleep));
   }
+  const sch = live && live.schedule;
+  $('schedbtn').disabled = !(ok && sch);
+  $('schedbtn').classList.toggle('on', !!(sch && sch.on));
+  $('schedtext').textContent = sch && sch.on ? hm(sch.start) + '-' + hm(sch.end) : 'Schedule';
+  $('schedbtn').title = sch && sch.on ? scheduleText(sch) : 'Sleep schedule: sleep mode goes on and off by itself at set times';
   $('bright').disabled = $('autobright').disabled = !(ok && live.brightness != null);
   // Not while the slider is being moved, so it doesn't jump back under the finger
   if (ok && live.brightness != null && !brightSending && Date.now() - brightMoved > 2000) showBrightness(live.brightness, live.autoBrightness);
@@ -893,6 +1082,19 @@ function setup() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   showTheme();
   $('sleep').onclick = toggleSleep;
+  $('schedbtn').onclick = e => plan ? closeSchedule() : openSchedule(e.detail === 0);
+  $('schedon').onclick = () => { plan.on = !plan.on; showPlan(); };
+  $('schedsave').onclick = saveSchedule;
+  $('schedcancel').onclick = $('schedback').onclick = closeSchedule;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && plan) closeSchedule(); });
+  for (let i = 0; i < 4; i++) makeWheel($('w' + i));
+  WEEKDAYS.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.textContent = name.slice(0, 2);
+    b.title = name;
+    b.onclick = () => { plan.days ^= 1 << i; showPlan(); };
+    $('days').append(b);
+  });
   $('bright').oninput = () => {
     showBrightness(+$('bright').value, false);
     sendBrightness('level=' + $('bright').value);
@@ -935,7 +1137,7 @@ function setup() {
   wrap.onpointermove = wrap.onpointerdown = showTip;
   wrap.onpointerleave = () => { ptr = null; hideTip(); };
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (geo) drawChart(); }, 150); });
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (geo) drawChart(); if (plan) placeSchedule(); }, 150); });
   // The mouse wheel moves the graphs under a resting mouse: move the box along with them
   addEventListener('scroll', () => { markStuck(); if (ptr) showTip(ptr); }, {passive: true});
 
