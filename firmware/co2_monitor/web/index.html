@@ -25,10 +25,10 @@ applyTheme();
 <style>
 :root{--bg:#f3f4f6;--card:#fff;--ink:#15181c;--sub:#5d6573;--line:#e1e4e8;--grid:#edf0f2;--acc:#2a78d6;--on-acc:#fff;
 --co2:#2a78d6;--voc:#c4458a;--vocl:#e9a8cb;--tmp:#eb6834;--hum:#1baf7a;--prs:#8e5cc9;--live:#1baf7a;--dead:#d03b3b;--err:#c62828;
---good:#e3f3e8;--good-tx:#1e6b34;--ok:#fbf0cf;--ok-tx:#7a5300;--vent:#fde4d4;--vent-tx:#93400f;--bad:#fbe0e0;--bad-tx:#a32d2d;color-scheme:light}
+--good:#e3f3e8;--good-tx:#1e6b34;--ok:#fbf0cf;--ok-tx:#7a5300;--vent:#fde4d4;--vent-tx:#93400f;--bad:#fbe0e0;--bad-tx:#a32d2d;--night:#ecebfb;--night-tx:#3c3489;color-scheme:light}
 :root[data-theme=dark]{--bg:#0f1216;--card:#171b21;--ink:#e6e8eb;--sub:#9aa2ad;--line:#2a3039;--grid:#20262e;--acc:#4b93ea;--on-acc:#fff;
 --co2:#4b93ea;--voc:#e276b4;--vocl:#8a4b6f;--tmp:#f07a45;--hum:#22b886;--prs:#a986e8;--err:#ff8a80;
---good:#17351f;--good-tx:#9fd9ae;--ok:#3a2f10;--ok-tx:#f0cf74;--vent:#42230f;--vent-tx:#f5ad80;--bad:#451a1a;--bad-tx:#f2a0a0;color-scheme:dark}
+--good:#17351f;--good-tx:#9fd9ae;--ok:#3a2f10;--ok-tx:#f0cf74;--vent:#42230f;--vent-tx:#f5ad80;--bad:#451a1a;--bad-tx:#f2a0a0;--night:#26215c;--night-tx:#cecbf6;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:20px 16px 28px}
@@ -68,9 +68,8 @@ h1{font-size:22px;font-weight:600;margin:0}
 .sleepbox button{border:0;background:none;height:32px}
 #schedbtn{display:inline-flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 7px 7px 0;color:var(--sub);font-variant-numeric:tabular-nums}
 #schedbtn svg{width:15px;height:15px;flex:none}
-#schedbtn.on{color:var(--ink)}
-#schedbtn.on svg{color:var(--acc)}
 #schedbtn[aria-expanded=true]{background:var(--bg)}
+#schedbtn.on{background:var(--night);color:var(--night-tx);border-left-color:transparent}
 #schedback{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);animation:fade .15s}
 :root[data-theme=dark] #schedback{background:rgba(0,0,0,.62)}
 #schedcard{position:absolute;z-index:22;box-shadow:0 12px 32px rgba(0,0,0,.28);animation:pop .15s}
@@ -175,7 +174,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     </div>
     <div class="sleepbox" role="group" aria-label="Sleep mode and its schedule">
       <button id="sleep" class="switch" role="switch" aria-checked="false" disabled title="Turns the LED off and shows a moon on the display. Holding the monitor's button for 2 s does the same."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep mode<span class="track"><span class="knob"></span></span></button>
-      <button id="schedbtn" aria-expanded="false" aria-controls="schedcard" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span id="schedtext">Schedule</span></button>
+      <button id="schedbtn" aria-expanded="false" aria-controls="schedcard" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.3A9 9 0 1 0 20.7 10"/><path d="M12 8v4l2.5 1.5"/><path d="M17.5 2.5h4l-4 5h4" stroke-width="1.8"/></svg><span id="schedtext">Schedule</span></button>
     </div>
     <div class="seg" id="theme" role="group" aria-label="Colour theme">
       <button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>

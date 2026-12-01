@@ -108,6 +108,10 @@ constexpr uint32_t DISPLAY_REDRAW_MS = 1000;
 // The display fades in this fast when it goes on (ms). Fading out and brightness changes
 // take FADE_TIME_MS (see "Fading" below).
 constexpr uint32_t DISPLAY_FADE_IN_MS = 500;
+// A short press slides the other screen in sideways, like pages on a phone (about 0.2 s):
+// the sensor screen comes in from the right, the main screen from the left.
+// false = it is drawn like any other redraw, with a line that runs across the display.
+constexpr bool SCREEN_SLIDE = true;
 
 // ---------- Sensors ----------
 // The SCD-41's CO2 value depends on the air pressure. The BMP580 measures it, and it is
@@ -858,8 +862,7 @@ void drawMainScreen() {
     uint8_t level = ratingLevel(vocIndex, VOC_LIMITS);
     printRating(level < 2 && vocLearnSecondsLeft() > 0 ? "learning" : RATING_NAMES[level], level >= 2, 114);
   }
-
-  display.display();
+  // drawScreen() sends the picture to the display
 }
 
 // Sensor screen: where the value column ends (the unit starts 1 pixel further right)
@@ -925,19 +928,82 @@ void drawSensorScreen() {
   const char *lightFormat = lightTooBright ? ">%.0f" : (lightLux < 100 ? "%.1f" : "%.0f");
   printSensorLine(90, "Light", sensorText(text, sizeof text, vemlFound, lightLux, lightFormat), "lux");
   printSensorLine(109, "VOC", sensorText(text, sizeof text, sgpFound, vocIndex > 0 ? vocIndex : NAN, "%.0f"), "");
-
-  display.display();
+  // drawScreen() sends the picture to the display
 }
 
-void drawScreen() {
+// Sends the display one I2C message: control byte 0x00 = commands follow, 0x40 = picture bytes
+bool oledSend(uint8_t control, const uint8_t *bytes, uint8_t count) {
+  Wire.beginTransmission(OLED_ADDRESS);
+  Wire.write(control);
+  Wire.write(bytes, count);
+  return Wire.endTransmission() == 0;
+}
+
+/*
+  Sends the picture in the library's buffer so that it slides in sideways and pushes the
+  old one out, instead of the line that runs across at a normal redraw (display()).
+
+  The display chip has memory for one picture only and shows every new byte at once, so a
+  picture can't be prepared out of sight. But it shows its memory starting from a "start
+  line" and wraps around at the end. Each of the 128 steps writes one memory row of the new
+  picture (one column, as the display is turned in the case) and moves the start line by
+  one row: the new picture comes in at one edge while the old one leaves at the other. After
+  the last step the start line is back at 0 and the memory holds the new picture, as after
+  display(). It takes about as long as display(), about 0.2 s.
+
+  With OLED_ROTATION 3, memory row 0 is the column at the right edge (seen from the front).
+  fromRight: the new picture comes in at the right edge, written from row 127 down to 0.
+  Otherwise at the left edge, written from row 0 up.
+*/
+void slideDisplay(bool fromRight) {
+  constexpr uint8_t ROW_BYTES = OLED_SIZE / 2;  // 2 pixels per byte (16 grey levels each)
+  const uint8_t *picture = display.getBuffer();
+  bool ok = true;
+  Wire.setClock(400000);  // as the library does for a picture (the most the SSD1327 allows)
+
+  uint8_t row = fromRight ? OLED_SIZE - 1 : 0;
+  uint8_t window[] = {SSD1327_SETCOLUMN, 0, ROW_BYTES - 1, SSD1327_SETROW, row, row};
+  ok &= oledSend(0x00, window, sizeof window);
+  for (uint8_t step = 0; step < OLED_SIZE; step++) {
+    ok &= oledSend(0x40, picture + row * ROW_BYTES, ROW_BYTES);
+    // Then move the start line and point to the next row, in one message. From the right
+    // the start line is the row just written; from the left it is the row after it.
+    uint8_t startLine = fromRight ? row : (row + 1) % OLED_SIZE;
+    uint8_t next = fromRight ? row - 1 : row + 1;
+    uint8_t commands[] = {SSD1327_SETSTARTLINE, startLine, SSD1327_SETROW, next, next};
+    bool last = step == OLED_SIZE - 1;
+    ok &= oledSend(0x00, commands, last ? 2 : sizeof commands);  // the last: start line 0 only
+    row = next;
+  }
+
+  if (!ok) {
+    // A message got lost: make sure the start line is 0 and send the whole picture again
+    const uint8_t startAtTop[] = {SSD1327_SETSTARTLINE, 0};
+    display.oled_commandList(startAtTop, sizeof startAtTop);
+    display.display();  // sets the library's own speeds
+    return;
+  }
+  Wire.setClock(100000);  // back to the speed the library leaves the bus at
+}
+
+// slide: the screen was switched by the button, so it slides in (SCREEN_SLIDE). The sensor
+// screen comes in from the right, the main screen from the left.
+void drawScreen(bool slide = false) {
   lastDraw = millis();
   screenChanged = false;
   if (sleepMessageShown) {
     drawSleepMessage();
-  } else if (screen == Screen::Sensors) {
+    return;
+  }
+  if (screen == Screen::Sensors) {
     drawSensorScreen();
   } else {
     drawMainScreen();
+  }
+  if (slide && SCREEN_SLIDE) {
+    slideDisplay(screen == Screen::Sensors);
+  } else {
+    display.display();
   }
 }
 
@@ -975,7 +1041,7 @@ void buttonClicked() {
   if (!pressedWhileShowing || !displayOn || sleepMessageShown) return;
   screen = screen == Screen::Main ? Screen::Sensors : Screen::Main;
   displayOnSince = millis();
-  drawScreen();
+  drawScreen(true);  // slides in
 }
 
 // Fades the display out; updateDisplayBrightness() switches it off once it is dark
