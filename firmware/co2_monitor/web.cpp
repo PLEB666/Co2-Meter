@@ -19,12 +19,15 @@ constexpr uint32_t MAX_SPAN_DAYS = 45 * SECONDS_PER_DAY;    // calendar markers
 
 static WebServer server(80);
 static bool started = false;
-static LiveValues live = {0, NAN, NAN, NAN, NAN, 0, 0, 0, false, {false, 0, 0, 0}, 0, true};
+static LiveValues live = {0, NAN, NAN, NAN, NAN, 0, 0, 0, false, {false, 0, 0, 0}, 0, true, 30, 0, false, 0};
 static uint16_t co2Limit[3];
 static uint16_t vocLimit[3];
+static AlarmSteps alarmSteps = {0, 0, 0, nullptr};
 static void (*sleepModeSetter)(bool on) = nullptr;
 static bool (*scheduleSetter)(const SleepSchedule &schedule) = nullptr;
 static uint8_t (*brightnessSetter)(int level) = nullptr;
+static bool (*displayTimeSetter)(uint8_t seconds) = nullptr;
+static void (*soundSetter)(int volume, int mute, bool test) = nullptr;
 
 // Sends everything printed to it as one HTTP answer, in pieces ("chunked"),
 // so the size doesn't have to be known in advance
@@ -122,8 +125,17 @@ static void handleNow() {
              vocLimit[1], vocLimit[2]);
   out.printf(",\"sleep\":%s,\"schedule\":", live.sleepMode ? "true" : "false");
   printSchedule(out, live.schedule);
-  out.printf(",\"brightness\":%u,\"autoBrightness\":%s,\"limits\":[%u,%u,%u],\"rssi\":%d}", live.brightness,
-             live.autoBrightness ? "true" : "false", co2Limit[0], co2Limit[1], co2Limit[2], WiFi.RSSI());
+  out.printf(",\"brightness\":%u,\"autoBrightness\":%s,\"displayTime\":%u,\"volume\":%u,\"mute\":%s", live.brightness,
+             live.autoBrightness ? "true" : "false", live.displayTimeS, live.volume, live.muted ? "true" : "false");
+  // The alarm's steps: {"fromPpm":1250,"stepPpm":250,"repeatMin":[15,12,8,5],"step":0}, null = no alarm
+  if (alarmSteps.fromPpm == 0 || alarmSteps.count == 0) {
+    out.print(",\"alarm\":null");
+  } else {
+    out.printf(",\"alarm\":{\"fromPpm\":%u,\"stepPpm\":%u,\"repeatMin\":[", alarmSteps.fromPpm, alarmSteps.stepPpm);
+    for (uint8_t i = 0; i < alarmSteps.count; i++) out.printf(i ? ",%u" : "%u", alarmSteps.repeatMin[i]);
+    out.printf("],\"step\":%u}", live.alarmStep);
+  }
+  out.printf(",\"limits\":[%u,%u,%u],\"rssi\":%d}", co2Limit[0], co2Limit[1], co2Limit[2], WiFi.RSSI());
 }
 
 static void handleSleep() {
@@ -174,6 +186,38 @@ static void handleBrightness() {
   server.send(200, "application/json", answer);
 }
 
+// time=30|60|120 (DISPLAY_TIMES_S): how long the display stays on after a press, in seconds
+static void handleDisplay() {
+  long seconds;
+  if (!readNumber("time", 255, seconds) || !displayTimeSetter(seconds)) {
+    String choices;
+    for (uint8_t s : DISPLAY_TIMES_S) choices += (choices.length() ? "|" : "") + String(s);
+    server.send(400, "text/plain", "Needs time=" + choices + " (seconds)");
+    return;
+  }
+  live.displayTimeS = seconds;
+  char answer[24];
+  snprintf(answer, sizeof answer, "{\"displayTime\":%u}", live.displayTimeS);
+  server.send(200, "application/json", answer);
+}
+
+// volume=0..100 and/or mute=0|1, test=1 plays one beep; at least one of them
+static void handleSound() {
+  long volume = -1, mute = -1;
+  bool hasVolume = server.hasArg("volume"), hasMute = server.hasArg("mute"), test = server.arg("test") == "1";
+  if ((hasVolume && !readNumber("volume", 100, volume)) || (hasMute && !readNumber("mute", 1, mute)) ||
+      (!hasVolume && !hasMute && !test)) {
+    server.send(400, "text/plain", "Needs volume=0..100 and/or mute=0|1, or test=1");
+    return;
+  }
+  soundSetter(volume, mute, test);
+  if (volume >= 0) live.volume = volume;
+  if (mute >= 0) live.muted = mute == 1;
+  char answer[40];
+  snprintf(answer, sizeof answer, "{\"volume\":%u,\"mute\":%s}", live.volume, live.muted ? "true" : "false");
+  server.send(200, "application/json", answer);
+}
+
 static void handleInfo() {
   ChunkedResponse out("application/json");
   historyWriteInfoJson(out);
@@ -199,14 +243,19 @@ static void handleData() {
   historyWriteRecords(out, minutes, from, to);
 }
 
-void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], void (*setSleepMode)(bool on),
-              bool (*setSchedule)(const SleepSchedule &schedule), uint8_t (*setBrightness)(int level)) {
+void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], const AlarmSteps &alarm,
+              void (*setSleepMode)(bool on), bool (*setSchedule)(const SleepSchedule &schedule),
+              uint8_t (*setBrightness)(int level), bool (*setDisplayTime)(uint8_t seconds),
+              void (*setSound)(int volume, int mute, bool test)) {
   if (started) return;
   memcpy(co2Limit, co2Limits, sizeof co2Limit);
   memcpy(vocLimit, vocLimits, sizeof vocLimit);
+  alarmSteps = alarm;
   sleepModeSetter = setSleepMode;
   scheduleSetter = setSchedule;
   brightnessSetter = setBrightness;
+  displayTimeSetter = setDisplayTime;
+  soundSetter = setSound;
 
   // Lets a copy of the page opened on the PC ask the monitor (index.html?device=<address>)
   server.enableCORS(true);
@@ -218,6 +267,8 @@ void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], void (*s
   server.on("/api/sleep", HTTP_POST, handleSleep);
   server.on("/api/schedule", HTTP_POST, handleSchedule);
   server.on("/api/brightness", HTTP_POST, handleBrightness);
+  server.on("/api/display", HTTP_POST, handleDisplay);
+  server.on("/api/sound", HTTP_POST, handleSound);
   server.onNotFound([]() {
     server.send(404, "text/plain", "Not found");
   });

@@ -22,8 +22,9 @@
     sensor screen lists all six values: CO2, temperature, humidity, air pressure, light
     and the VOC index. A short press on the button switches between them; the display
     always wakes up with the main screen.
-  - The OLED switches off 30 s after the last button press. The button on GPIO2 wakes it,
-    and every press starts the 30 s again. It fades in in 0.5 s.
+  - The OLED switches off 30 s after the last button press (1 or 2 min if chosen in the web
+    page's settings). The button on GPIO2 wakes it, and every press starts that time again.
+    It fades in in 0.5 s.
   - The 8 mm LED (PL9823-F8 on GPIO18) shows the CO2 all the time, dimmed, with the
     colours of the Technoline WL 1030's traffic light, but blended smoothly instead of in
     steps: dark green -> light green -> orange -> red. The VOC index doesn't change its
@@ -38,10 +39,18 @@
   - Like a smart bulb, the light never jumps: a new brightness, a new LED colour and the
     LED or the display going on or off all fade over FADE_TIME_MS (the display going on
     over DISPLAY_FADE_IN_MS).
-  - Sleep mode for the night: the LED is off and the display shows a small moon.
-    Hold the button for 2 s, or use the switch on the web page, to turn it on or off.
-    A sleep schedule, set on the web page, turns it on and off by itself at set times on
+  - Sleep mode for the night: the LED is off while the display is off, the speaker is silent
+    and the display shows a small moon. Whenever the display is on, the LED is on with it: a
+    press lights both together, and they fade out together. Hold the button for 2 s, or use
+    the switch on the web page, to turn it on or off; a display that is on confirms it with a
+    big moon or sun and stays on for the rest of its time. A sleep schedule, set on the web page, turns it on and off by itself at set times on
     the chosen days (local time, TIME_ZONE).
+  - Speaker (Adafruit STEMMA Speaker on GPIO3): a CO2 alarm in 4 steps. It beeps once when the
+    CO2 reaches 1250 ppm, twice at 1500, 3 times at 1750 and 4 times at 2000 ppm, and again
+    every 15, 12, 8 or 5 min while the CO2 stays at that step. Falling to a lower step makes
+    no sound. Its volume and a mute switch are in the web page's settings; both survive a
+    restart. Muted or in sleep mode it makes no sound. A transistor switch on GPIO11 gives
+    its amplifier power only around a sound, so it doesn't hiss between beeps.
   - All readings are also printed at 115200 baud (Serial Monitor / Serial Plotter).
   - Wi-Fi gets the time from the internet and uses the fixed address FIXED_IP.
     After 10 s without Wi-Fi a small no Wi-Fi icon appears in the display's top line.
@@ -50,13 +59,12 @@
   - A web page on the home network shows the live values, graphs of any stored
     day and CSV downloads (web.h explains how).
   - Serial Monitor commands: status, files, csv m1|m5 [days], save, sleep on|off,
-    brightness [auto|0-100], led, pressure [auto|700-1200], voc [reset]
+    brightness [auto|0-100], led, sound [0-100|mute|unmute|test|alarm],
+    pressure [auto|700-1200], voc [reset]
 
   The sensors keep measuring while the display is off and in sleep mode. This matters for the
   SCD-41's automatic self-calibration, which needs uninterrupted operation, and for the SGP40's
   VOC index, which learns the room's usual air over hours.
-
-  Not used yet: the speaker (warnings come later).
 
   Libraries (Arduino IDE -> Library Manager):
     Adafruit SSD1327, Adafruit SHT4x Library, Sensirion I2C SCD4x,
@@ -91,6 +99,10 @@ constexpr uint8_t I2C_SDA_PIN = 23;  // J3 pin 12 (pin 1 = USB end)
 constexpr uint8_t I2C_SCL_PIN = 22;  // J3 pin 11
 constexpr uint8_t BUTTON_PIN = 2;    // J1 pin 5, the other side of the button goes to GND
 constexpr uint8_t LED_PIN = 18;      // J3 pin 7, DIN of the 8 mm LED (its VDD to 5V, GND to GND)
+constexpr uint8_t SPEAKER_PIN = 3;   // J1 pin 4, SIG of the speaker (its - to GND, its + through the switch)
+// J1 pin 6: the transistor switch in the speaker's + wire (docs, section 3). High = the
+// speaker's amplifier gets 5 V. -1 = no switch: the speaker's + goes straight to 5V.
+constexpr int8_t SPEAKER_POWER_PIN = 11;
 
 // ---------- Display ----------
 constexpr uint8_t OLED_ADDRESS = 0x3D;  // 0x3C if the A0 jumper on its back is closed
@@ -100,8 +112,20 @@ constexpr uint8_t OLED_ADDRESS = 0x3D;  // 0x3C if the A0 jumper on its back is 
 // light sensor. If the text stands on its head there, use 1.
 constexpr uint8_t OLED_ROTATION = 3;
 constexpr uint8_t OLED_SIZE = 128;  // 128 x 128 pixels
-// The display stays on this long after the last button press (and after the warm-up)
+// The display stays on this long after the last button press (and after the warm-up), on a
+// new monitor. The web page's settings choose one of DISPLAY_TIMES_S (web.h: 30 s, 1 min or
+// 2 min), and the choice is kept in the settings memory.
 constexpr uint32_t DISPLAY_ON_TIME_MS = 30000;
+// (a lambda, not a function: the Arduino IDE would put its function list in front of a
+// function this early, before the types the other functions need)
+constexpr auto isDisplayTime = [](uint32_t seconds) {
+  for (uint8_t s : DISPLAY_TIMES_S) {
+    if (s == seconds) return true;
+  }
+  return false;
+};
+static_assert(isDisplayTime(DISPLAY_ON_TIME_MS / 1000) && DISPLAY_ON_TIME_MS % 1000 == 0,
+              "DISPLAY_ON_TIME_MS must be one of DISPLAY_TIMES_S (in web.h), in whole seconds");
 // Drawing the whole screen takes about 0.2 s on the I2C bus, so it is redrawn at most
 // this often while new values come in.
 constexpr uint32_t DISPLAY_REDRAW_MS = 1000;
@@ -277,15 +301,74 @@ constexpr uint32_t BRIGHTNESS_SAVE_DELAY_MS = 3000;
 // first CO2 value) and the display going off. Each fade takes this long (ms); the display
 // going on takes DISPLAY_FADE_IN_MS. 0 = no fading, every change at once.
 constexpr uint32_t FADE_TIME_MS = 1000;
+// Coming on, the LED starts from true dark. Without this, the first step of the fade lit it
+// at once at about a quarter of its dimmest step (FADE_OFF_LEVEL), which shows in a dark
+// room, while the display at its faintest contrast (1 of 255) is still too dark to see: so
+// the LED seemed to come on before the display. Below 0 % the LED is multiplied by how far
+// the fade has got, to this power: 2 = it starts slowly, about when the display gets
+// visible. Higher = the LED later, lower = earlier. 0 = as up to version 0.77. Going off is
+// not changed (the LED and the display already go dark together).
+constexpr float LED_FADE_EASE = 2;
 
 // ---------- Sleep mode ----------
-// For the night: the RGB LED stays off and the display shows a small moon. The sensors,
-// the history and the web page keep running. The setting survives a restart.
+// For the night: the RGB LED is off and the display shows a small moon. Whenever the display
+// is on (a press of the button, the warm-up after a restart), the LED is on with it, and
+// both fade out together after the display time. The sensors, the history and the web page
+// keep running. The setting survives a restart.
 // Holding the button this long turns sleep mode on or off.
 constexpr uint32_t LONG_PRESS_MS = 2000;
-// After a long press the display confirms the new mode for this long. In sleep mode it
-// then fades out at once.
+// A display that is on confirms a new mode (from the button, the web page, the schedule or
+// Serial) with a big moon or sun for this long, then shows the values again until its time
+// is up. A long press starts the display time again, a switch from elsewhere doesn't.
 constexpr uint32_t SLEEP_MESSAGE_MS = 2500;
+
+// ---------- Speaker ----------
+// The Adafruit STEMMA Speaker: a small class-D amplifier with a 1 W speaker. The amplifier
+// can't be switched off on its board, and while it has power it hisses softly and picks up
+// the Wi-Fi as ticks. So a transistor switch in its + wire (SPEAKER_POWER_PIN) gives it 5 V
+// only around a sound. The ESP32-C6 has no DAC, so its tones are square waves from the LEDC
+// PWM. The volume sets how wide the pulses are: half the period is the loudest, narrower
+// pulses are quieter. The trim pot on the speaker's board sets how loud 100 % is. Muted or
+// in sleep mode: no sound at all, and the amplifier stays off.
+// Between sounds the pin is let go (an input): a pin held low passed the ESP32's own
+// electrical noise to the amplifier, when it had power, as a steady buzz.
+// The CO2 alarm comes in ALARM_STEPS steps, ALARM_STEP_PPM apart from ALARM_FROM_PPM up
+// (1250, 1500, 1750 and 2000 ppm). Reaching step 1 beeps once, step 2 twice and so on, and
+// the beeps come again every ALARM_REPEAT_MIN of that step while the CO2 stays there: the
+// higher the step, the sooner. On the way up a step beeps at once; falling to a lower step
+// makes no sound, and that step's repeats go on from the last beeps. A step is only left
+// once the CO2 is ALARM_HYSTERESIS_PPM below it, so a reading that wobbles around a step
+// beeps once, not at every crossing. ALARM_FROM_PPM 0 = no alarm.
+constexpr uint16_t ALARM_FROM_PPM = 1250;
+constexpr uint16_t ALARM_STEP_PPM = 250;
+constexpr uint8_t ALARM_STEPS = 4;
+constexpr uint8_t ALARM_REPEAT_MIN[ALARM_STEPS] = {15, 12, 8, 5};
+constexpr uint16_t ALARM_HYSTERESIS_PPM = 100;
+static_assert(ALARM_STEPS >= 1 && ALARM_HYSTERESIS_PPM < ALARM_STEP_PPM && ALARM_HYSTERESIS_PPM <= ALARM_FROM_PPM,
+              "ALARM_*: at least one step, and the hysteresis smaller than a step");
+// One beep: its pitch (Hz) and length (ms), and the pause between the alarm's beeps. The test
+// beep (web page slider, Serial "sound test") is one of these.
+constexpr uint16_t BEEP_HZ = 2000;
+constexpr uint16_t BEEP_MS = 150;
+constexpr uint16_t BEEP_PAUSE_MS = 120;
+// Each beep swells in and dies away over this long (ms), so it doesn't click
+constexpr uint16_t BEEP_RAMP_MS = 6;
+// Volume of a new monitor, 0-100 % (0 = silent)
+constexpr uint8_t VOLUME_START = 50;
+// 1 % is this much quieter than 100 % (decibels). Each % step is the same step to the ear.
+constexpr float VOLUME_RANGE_DB = 36;
+// The volume and the mute switch are saved this long after the last change, so moving
+// the slider doesn't write the flash every few milliseconds
+constexpr uint32_t SOUND_SAVE_DELAY_MS = 3000;
+// PWM steps per period: 12 bits = 4096, fine enough for the narrow pulses of a low volume.
+// The PWM runs on the 40 MHz crystal, so 12 bits work up to 9.7 kHz.
+constexpr uint8_t SPEAKER_PWM_BITS = 12;
+// With the transistor switch (SPEAKER_POWER_PIN) the amplifier gets its power this long
+// before the first beep of a row, so it has started up (ms) ...
+constexpr uint16_t SPEAKER_POWER_ON_MS = 100;
+// ... and keeps it this long after the last sound, so beeps close together (the test beep
+// while the volume slider moves) don't switch it on and off every time (ms)
+constexpr uint16_t SPEAKER_POWER_OFF_MS = 2000;
 
 // ---------- Wi-Fi and clock ----------
 // The name the monitor shows in your router's list of devices
@@ -308,6 +391,11 @@ constexpr char TIME_ZONE[] = "CET-1CEST,M3.5.0,M10.5.0/3";
 // The display shows the no Wi-Fi icon after this long without a connection, so it doesn't
 // blink at the start or when the router drops the monitor for a moment
 constexpr uint32_t WIFI_ICON_DELAY_MS = 10000;
+// Wi-Fi transmit power. Each answer the monitor sends (every 5 s while the web page is open)
+// is a short burst of current, and the speaker's amplifier picks it up as a tick. With the
+// router close by (signal about -43 dBm), much less than the default 20 dBm still reaches
+// it well. If the connection gets shaky, go up: WIFI_POWER_11dBm, _13dBm, _15dBm, _17dBm.
+constexpr wifi_power_t WIFI_TX_POWER = WIFI_POWER_8_5dBm;
 
 Adafruit_SSD1327 display(OLED_SIZE, OLED_SIZE, &Wire, -1);
 Adafruit_SHT4x sht4;
@@ -316,7 +404,7 @@ Adafruit_BMP5xx bmp;
 Adafruit_VEML7700 veml;
 Adafruit_SGP40 sgp;
 VocAlgorithmParams vocAlgorithm;  // Sensirion's VOC index algorithm and what it has learned
-Preferences settings;             // keeps sleep mode, its schedule and brightness through a restart
+Preferences settings;             // keeps sleep mode, its schedule, brightness and sound through a restart
 
 // The status icons in the top line of the display, as high as the text (8 pixels).
 // Moon while sleep mode is on: 8 x 8, the last column empty.
@@ -388,6 +476,7 @@ bool sgpFound = false;
 bool displayOn = false;       // shows the values; false = fading out or off
 bool displayPanelOn = false;  // the SSD1327 is switched on (still true while it fades out)
 uint32_t displayOnSince = 0;
+uint8_t displayOnTimeS = DISPLAY_ON_TIME_MS / 1000;  // the display time, one of DISPLAY_TIMES_S
 bool screenChanged = false;  // something on the display has changed
 uint32_t lastDraw = 0;
 // The two screens a short press switches between. The display always wakes with Main.
@@ -402,7 +491,7 @@ bool sleepMode = false;
 SleepSchedule schedule = {false, 22 * 60, 7 * 60, 0x1F};
 uint32_t scheduleDone = 0;  // the last start or wake time the schedule has acted on (UTC seconds)
 bool wifiLost = false;  // no Wi-Fi for WIFI_ICON_DELAY_MS: the display shows the no Wi-Fi icon
-bool sleepMessageShown = false;  // the display confirms a long press
+bool sleepMessageShown = false;  // the display confirms a new sleep mode (big moon or sun)
 uint32_t sleepMessageSince = 0;
 
 bool autoBrightness = true;        // false = a fixed level, set on the web page or by Serial
@@ -410,6 +499,16 @@ uint8_t brightness = BRIGHTNESS_START;  // 0-100 %, the level the display and th
 float autoLevel = NAN;             // 0-100 %, from the light sensor, smoothed; NAN = no reading yet
 bool brightnessUnsaved = false;
 uint32_t brightnessChangedAt = 0;
+
+bool speakerReady = false;  // the PWM can drive SPEAKER_PIN (it takes the pin only while a sound plays)
+uint8_t volume = VOLUME_START;  // 0-100 %
+bool muted = false;
+bool soundUnsaved = false;
+uint32_t soundChangedAt = 0;
+// The speaker's task (soundTask()) gets the number of beeps to play from this queue
+QueueHandle_t soundQueue = nullptr;
+uint8_t alarmStep = 0;     // the CO2 alarm's step now: 0 = no alarm, 1 = ALARM_FROM_PPM reached ...
+uint32_t alarmBeepAt = 0;  // millis() of the alarm's last beeps (or when they were due, if silent)
 
 Fade ledLevel;                   // the LED's brightness now, in % (FADE_OFF_LEVEL = off)
 Fade ledRed, ledGreen, ledBlue;  // its colour now, at full brightness (0-255 each)
@@ -644,12 +743,14 @@ float ledBreathDip() {
 }
 
 // Every LED_FRAME_MS, in the LED's own task (ledTask()). The LED fades to the air quality
-// colour at the current brightness, and down to off until the first value arrives and in
-// sleep mode. While the VOC index or the CO2 is high it breathes (ledBreathDip()). It is
+// colour at the current brightness, and down to off until the first value arrives. In sleep
+// mode it is on only while the display is on: it fades in as fast as the display and out
+// with it. While the VOC index or the CO2 is high it breathes (ledBreathDip()). It is
 // dithered (LED_DITHER), in full while it breathes or fades, in LED_STILL_DITHER_STEPS
 // while it is still. It is only sent a colour when that has changed.
 void updateLed() {
-  bool on = (co2Ppm > 0 || (LED_SHOWS_VOC && vocIndex > 0)) && !sleepMode;
+  bool withDisplay = sleepMode && displayOn;  // sleep mode, and the display is on
+  bool on = (co2Ppm > 0 || (LED_SHOWS_VOC && vocIndex > 0)) && (!sleepMode || withDisplay);
   if (on) {
     LedColour target = airColour();
     if (ledLevel.value() <= FADE_OFF_LEVEL) {
@@ -663,11 +764,18 @@ void updateLed() {
       ledBlue.fadeTo(target.b);
     }
   }
-  ledLevel.fadeTo(on ? brightness : FADE_OFF_LEVEL);
+  // Coming on with the display: as fast as the display (other changes as the display, too)
+  bool comingOn = withDisplay && ledLevel.to <= FADE_OFF_LEVEL;
+  ledLevel.fadeTo(on ? brightness : FADE_OFF_LEVEL, comingOn ? DISPLAY_FADE_IN_MS : FADE_TIME_MS);
 
-  float level = ledLevel.value() - ledBreathDip();
+  float onLevel = ledLevel.value();
+  float level = onLevel - ledBreathDip();
   // What 255 is dimmed to, as a share (0 = dark)
   float scale = level > FADE_OFF_LEVEL ? brightnessBetween(LED_BRIGHTNESS_MIN, LED_BRIGHTNESS_MAX, level) / 255 : 0;
+  // Coming on it starts from true dark (LED_FADE_EASE)
+  if (onLevel < 0 && ledLevel.to > onLevel) {
+    scale *= powf(constrain(1 - onLevel / FADE_OFF_LEVEL, 0.0f, 1.0f), LED_FADE_EASE);
+  }
   bool moving = ledBreathing || !ledLevel.done() || !ledRed.done() || !ledGreen.done() || !ledBlue.done();
   bool dither = LED_DITHER && (moving || LED_STILL_DITHER_STEPS > 0);
   uint8_t fineness = moving ? 0 : LED_STILL_DITHER_STEPS;
@@ -741,7 +849,8 @@ void printRight(const char *text, uint8_t size, int16_t y) {
   printAt(text, size, OLED_SIZE - textWidth(text, size), y);
 }
 
-// Big moon or sun with the new mode, shown for a moment after a long press
+// Big moon or sun with the new mode, shown for a moment when sleep mode changes while the
+// display is on
 void drawSleepMessage() {
   display.clearDisplay();
   if (sleepMode) {
@@ -756,7 +865,7 @@ void drawSleepMessage() {
     }
   }
   printCentred("Sleep mode", 2, 72);
-  printCentred(sleepMode ? "on - LED off" : "off - LED on", 1, 96);
+  printCentred(sleepMode ? "on" : "off", 2, 94);
   display.display();
 }
 
@@ -1024,8 +1133,8 @@ void displayWake() {
   }
 }
 
-// Every press of the button: the display stays on for another DISPLAY_ON_TIME_MS. If it
-// was off, it wakes (with the main screen).
+// Every press of the button: the display stays on for another displayOnTimeS. If it
+// was off, it wakes (with the main screen); in sleep mode the LED comes on with it.
 void buttonPressed() {
   pressedWhileShowing = displayOn && !sleepMessageShown;
   if (pressedWhileShowing) {
@@ -1044,10 +1153,16 @@ void buttonClicked() {
   drawScreen(true);  // slides in
 }
 
-// Fades the display out; updateDisplayBrightness() switches it off once it is dark
+// Fades the display out; updateDisplayBrightness() switches it off once it is dark. In
+// sleep mode the LED fades out with it.
 void displayOff() {
   displayOn = false;
   sleepMessageShown = false;
+}
+
+// The display's time since the last press (or the warm-up) is up
+bool displayTimeUp() {
+  return millis() - displayOnSince >= displayOnTimeS * 1000UL;
 }
 
 // Every FADE_STEP_MS (from loop()). The display fades to the brightness while it is on,
@@ -1066,25 +1181,48 @@ void updateDisplayBrightness() {
   }
 }
 
-// From the button, the web page or the Serial Monitor. The LED fades out or in
-// (updateLed()).
+void printDisplayTime() {
+  Serial.printf("Display: stays on %u s after a press\n", displayOnTimeS);
+}
+
+// From the web page: how long the display stays on after a press, one of DISPLAY_TIMES_S
+// (false for any other time). It is saved in the settings memory at once, and only when it
+// changes. A display that is on now goes off this long after its last press.
+bool setDisplayTime(uint8_t seconds) {
+  if (!isDisplayTime(seconds)) return false;
+  if (seconds != displayOnTimeS) {
+    displayOnTimeS = seconds;
+    settings.putUChar("displaytime", seconds);
+  }
+  printDisplayTime();
+  return true;
+}
+
+// From the button, the web page, the schedule or the Serial Monitor. A display that is on
+// confirms the new mode with the big moon or sun (SLEEP_MESSAGE_MS) and stays on, the LED
+// with it, until its time is up; a display that is off stays off, and the LED fades out or
+// in (updateLed()). In sleep mode the speaker is silent (soundAllowed()).
 void setSleepMode(bool on) {
   if (on != sleepMode) {
     sleepMode = on;
     settings.putBool("sleep", on);
     screenChanged = true;  // adds or removes the moon if the display is on
+    if (displayOn) {
+      sleepMessageShown = true;
+      sleepMessageSince = millis();
+      drawScreen();
+    }
   }
-  Serial.println(on ? F("Sleep mode on: LED off") : F("Sleep mode off: LED on"));
+  Serial.println(on ? F("Sleep mode on: LED only with the display, speaker silent") : F("Sleep mode off: LED on"));
 }
 
-// Long press: switches sleep mode and confirms it on the display. After the message the
-// main screen follows (when sleep mode was switched off).
+// Long press: switches sleep mode, the display confirms it and then shows the main screen
+// for the display time, counted from now
 void toggleSleepMode() {
-  setSleepMode(!sleepMode);
   screen = Screen::Main;
-  sleepMessageShown = true;
-  sleepMessageSince = millis();
-  displayWake();
+  if (!displayOn) displayWake();  // the press has normally woken it already
+  setSleepMode(!sleepMode);
+  displayOnSince = millis();
 }
 
 // ---------- Sleep schedule ----------
@@ -1245,6 +1383,172 @@ void printBrightness() {
                 autoBrightness ? (vemlFound ? "auto, from the light sensor" : "auto, but no light sensor") : "fixed",
                 lroundf(brightnessBetween(OLED_BRIGHTNESS_MIN, OLED_BRIGHTNESS_MAX, brightness)),
                 brightnessBetween(LED_BRIGHTNESS_MIN, LED_BRIGHTNESS_MAX, brightness));
+}
+
+// ---------- Speaker ----------
+
+// Lets go of the speaker's pin between sounds: no PWM, an input with no pull, as if its wire
+// were unplugged. The amplifier's input is AC-coupled on its board, so it stays silent.
+void releaseSpeakerPin() {
+  ledcDetach(SPEAKER_PIN);
+  pinMode(SPEAKER_PIN, INPUT);
+}
+
+// The transistor switch: the speaker's amplifier gets 5 V (true) or none (false)
+void speakerPower(bool on) {
+  if (SPEAKER_POWER_PIN >= 0) digitalWrite(SPEAKER_POWER_PIN, on ? HIGH : LOW);
+}
+
+// Checks that the PWM can take the speaker's pin, then lets the pin go until the first sound
+void startSpeaker() {
+  speakerReady = ledcAttach(SPEAKER_PIN, BEEP_HZ, SPEAKER_PWM_BITS);
+  if (speakerReady) releaseSpeakerPin();
+  soundQueue = xQueueCreate(1, sizeof(uint8_t));
+  if (!speakerReady || !soundQueue) Serial.println(F("Speaker: PWM start failed on SPEAKER_PIN"));
+}
+
+// The speaker may sound: not muted, not in sleep mode, a volume above 0
+bool soundAllowed() {
+  return speakerReady && !muted && !sleepMode && volume > 0;
+}
+
+// The pulse width for a volume, in PWM steps (0 = silent). A square wave's tone is loudest
+// when the pulses are half the period, and gets weaker in proportion to sin(pi x width) as
+// they get narrower, so the width for a wanted loudness is asin(loudness) / pi.
+uint32_t pulseWidth(uint8_t level) {
+  if (level == 0) return 0;
+  float loudness = powf(10, -VOLUME_RANGE_DB * (100 - level) / 100 / 20);  // 1 at 100 %
+  return max(1L, lroundf(asinf(loudness) / PI * (1 << SPEAKER_PWM_BITS)));
+}
+
+// One tone, in the speaker's task: it swells in, holds and dies away. False if the speaker
+// may not sound (muted, sleep mode), then it stays silent.
+bool playTone(uint16_t hz, uint16_t ms) {
+  if (!soundAllowed()) return false;
+  ledcChangeFrequency(SPEAKER_PIN, hz, SPEAKER_PWM_BITS);
+  uint32_t width = pulseWidth(volume);
+  for (uint16_t i = 1; i <= BEEP_RAMP_MS; i++) {
+    ledcWrite(SPEAKER_PIN, width * i / BEEP_RAMP_MS);
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
+  vTaskDelay(pdMS_TO_TICKS(ms > 2 * BEEP_RAMP_MS ? ms - 2 * BEEP_RAMP_MS : 0));
+  for (uint16_t i = BEEP_RAMP_MS; i > 0; i--) {
+    ledcWrite(SPEAKER_PIN, width * (i - 1) / BEEP_RAMP_MS);
+    vTaskDelay(pdMS_TO_TICKS(1));
+  }
+  return true;
+}
+
+// The speaker's own task: plays each row of beeps from the queue, so loop() never waits for
+// it. Muting or sleep mode stops a row between two beeps. The PWM takes the pin only for the
+// beeps and lets it go again afterwards (releaseSpeakerPin()). The amplifier gets its power
+// SPEAKER_POWER_ON_MS before a row and loses it once no sound has come for
+// SPEAKER_POWER_OFF_MS (speakerPower()).
+constexpr UBaseType_t SOUND_TASK_PRIORITY = 2;
+
+void soundTask(void *) {
+  uint8_t beeps;
+  bool powered = false;  // the amplifier has its power
+  for (;;) {
+    TickType_t wait = powered ? pdMS_TO_TICKS(SPEAKER_POWER_OFF_MS) : portMAX_DELAY;
+    if (xQueueReceive(soundQueue, &beeps, wait) != pdTRUE) {
+      speakerPower(false);  // no sound for SPEAKER_POWER_OFF_MS
+      powered = false;
+      continue;
+    }
+    if (!soundAllowed() || !ledcAttach(SPEAKER_PIN, BEEP_HZ, SPEAKER_PWM_BITS)) continue;
+    ledcWrite(SPEAKER_PIN, 0);
+    if (!powered && SPEAKER_POWER_PIN >= 0) {
+      speakerPower(true);
+      powered = true;
+      vTaskDelay(pdMS_TO_TICKS(SPEAKER_POWER_ON_MS));  // the amplifier starts up
+    }
+    vTaskDelay(pdMS_TO_TICKS(5));  // the pin settles low before the first beep swells in
+    for (uint8_t i = 0; i < beeps; i++) {
+      if (i > 0) vTaskDelay(pdMS_TO_TICKS(BEEP_PAUSE_MS));
+      if (!playTone(BEEP_HZ, BEEP_MS)) break;
+    }
+    ledcWrite(SPEAKER_PIN, 0);
+    releaseSpeakerPin();
+  }
+}
+
+// Hands a row of beeps (1 = one beep) to the speaker's task. Nothing happens if the speaker
+// may not sound or is still busy with a row.
+void playBeeps(uint8_t beeps) {
+  if (beeps > 0 && soundAllowed() && soundQueue) xQueueSend(soundQueue, &beeps, 0);
+}
+
+// The CO2 value where an alarm step begins (step 1 = ALARM_FROM_PPM)
+uint16_t alarmStepPpm(uint8_t step) {
+  return ALARM_FROM_PPM + (step - 1) * ALARM_STEP_PPM;
+}
+
+// Every loop: the CO2 alarm (see ALARM_FROM_PPM). The beeps are due even when the speaker may
+// not sound; they are then left out, not caught up later.
+void updateAlarm() {
+  if (ALARM_FROM_PPM == 0 || warmingUp || co2Ppm == 0) return;
+  // Up: the highest step the CO2 has reached. A higher step than before beeps at once.
+  uint8_t reached = 0;
+  while (reached < ALARM_STEPS && co2Ppm >= alarmStepPpm(reached + 1)) reached++;
+  if (reached > alarmStep) {
+    alarmStep = reached;
+    alarmBeepAt = millis();
+    Serial.printf("CO2 alarm: step %u of %u, %u ppm, %u beep%s%s\n", alarmStep, ALARM_STEPS, co2Ppm, alarmStep,
+                  alarmStep == 1 ? "" : "s", soundAllowed() ? "" : " (silent: muted or sleep mode)");
+    playBeeps(alarmStep);
+    return;
+  }
+  // Down: a step is left only once the CO2 is ALARM_HYSTERESIS_PPM below it, without a sound
+  uint8_t before = alarmStep;
+  while (alarmStep > 0 && co2Ppm + ALARM_HYSTERESIS_PPM < alarmStepPpm(alarmStep)) alarmStep--;
+  if (alarmStep < before) {
+    if (alarmStep == 0) {
+      Serial.printf("CO2 alarm over: %u ppm\n", co2Ppm);
+    } else {
+      Serial.printf("CO2 alarm: down to step %u, %u ppm\n", alarmStep, co2Ppm);
+    }
+  }
+  // The repeats, from the last beeps on
+  if (alarmStep > 0 && millis() - alarmBeepAt >= ALARM_REPEAT_MIN[alarmStep - 1] * 60000UL) {
+    alarmBeepAt = millis();
+    playBeeps(alarmStep);
+  }
+}
+
+// The volume and mute switch are saved SOUND_SAVE_DELAY_MS after the last change (in loop())
+void saveSoundWhenDue() {
+  if (!soundUnsaved || millis() - soundChangedAt < SOUND_SAVE_DELAY_MS) return;
+  settings.putUChar("volume", volume);
+  settings.putBool("mute", muted);
+  soundUnsaved = false;
+}
+
+// From the web page or the Serial Monitor: a volume 0-100 % and/or the mute switch (-1 =
+// leave it), and test = one beep at the new volume (if the speaker may sound)
+void setSound(int level, int mute, bool test) {
+  if (level >= 0) volume = constrain(level, 0, 100);
+  if (mute >= 0) muted = mute;
+  if (level >= 0 || mute >= 0) {
+    soundUnsaved = true;
+    soundChangedAt = millis();
+  }
+  if (test) playBeeps(1);
+}
+
+void printSound() {
+  Serial.printf("Sound: volume %u %%, %s\n", volume, muted ? "muted" : sleepMode ? "silent in sleep mode" : "on");
+  if (ALARM_FROM_PPM == 0) return;
+  Serial.print(F("CO2 alarm steps:"));
+  for (uint8_t step = 1; step <= ALARM_STEPS; step++) {
+    Serial.printf(" %u ppm %u beep%s every %u min%s", alarmStepPpm(step), step, step == 1 ? "" : "s",
+                  ALARM_REPEAT_MIN[step - 1], step < ALARM_STEPS ? "," : "\n");
+  }
+  if (alarmStep == 0) {
+    Serial.println(F("CO2 alarm: off now"));
+  } else {
+    Serial.printf("CO2 alarm: step %u now\n", alarmStep);
+  }
 }
 
 // ---------- Sensors ----------
@@ -1600,7 +1904,7 @@ void updateWarmup() {
     lastShtRead = millis();
     readSht45();
   }
-  displayWake();  // shows the first values for DISPLAY_ON_TIME_MS
+  displayWake();  // shows the first values for the display time (displayOnTimeS)
 }
 
 // ---------- Wi-Fi ----------
@@ -1616,6 +1920,7 @@ void startWifi() {
     Serial.println(F("Wi-Fi: the fixed address could not be set, the router gives one instead"));
   }
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);  // connects in the background and reconnects by itself
+  if (!WiFi.setTxPower(WIFI_TX_POWER)) Serial.println(F("Wi-Fi: the transmit power could not be set"));
   Serial.printf("Wi-Fi: connecting to \"%s\"\n", WIFI_SSID);
 }
 
@@ -1635,7 +1940,8 @@ void updateWifi() {
         configTzTime(TIME_ZONE, NTP_SERVER_1, NTP_SERVER_2);  // updated every 3 hours
         timeStarted = true;
       }
-      webBegin(CO2_LIMITS, VOC_LIMITS, setSleepMode, setSchedule, setBrightness);  // only the first time
+      webBegin(CO2_LIMITS, VOC_LIMITS, {ALARM_FROM_PPM, ALARM_STEP_PPM, ALARM_STEPS, ALARM_REPEAT_MIN}, setSleepMode,
+               setSchedule, setBrightness, setDisplayTime, setSound);  // only the first time
     } else {
       Serial.println(F("Wi-Fi lost, reconnecting"));
       lostSince = millis();
@@ -1680,8 +1986,8 @@ void setScdPressure(uint16_t fixedHpa) {
 
 void printStatus() {
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("Wi-Fi: connected to \"%s\", signal %d dBm, web page at http://%s/\n", WIFI_SSID, WiFi.RSSI(),
-                  WiFi.localIP().toString().c_str());
+    Serial.printf("Wi-Fi: connected to \"%s\", signal %d dBm, sending at %.1f dBm, web page at http://%s/\n", WIFI_SSID,
+                  WiFi.RSSI(), (int)WiFi.getTxPower() / 4.0f, WiFi.localIP().toString().c_str());
   } else {
     Serial.println(F("Wi-Fi: not connected"));
   }
@@ -1704,7 +2010,9 @@ void printStatus() {
   printVoc();
   if (scdFound) printScdPressure();
   printBrightness();
-  Serial.printf("Sleep mode: %s\n", sleepMode ? "on (LED off)" : "off");
+  printDisplayTime();
+  printSound();
+  Serial.printf("Sleep mode: %s\n", sleepMode ? "on (LED only with the display, speaker silent)" : "off");
   printSchedule();
   if (clockSet()) {
     time_t now = time(nullptr);
@@ -1752,6 +2060,25 @@ void runCommand(char *line) {
     printBrightness();  // without an option it only shows the brightness
   } else if (strcmp(command, "led") == 0) {
     testLed();
+  } else if (strcmp(command, "sound") == 0) {
+    char *end = nullptr;
+    long level = option ? strtol(option, &end, 10) : -1;
+    if (option && strcmp(option, "mute") == 0) {
+      setSound(-1, 1, false);
+    } else if (option && strcmp(option, "unmute") == 0) {
+      setSound(-1, 0, false);
+    } else if (option && strcmp(option, "test") == 0) {
+      setSound(-1, -1, true);
+    } else if (option && strcmp(option, "alarm") == 0) {
+      playBeeps(ALARM_STEPS);
+    } else if (option && (end == option || *end != '\0' || level < 0 || level > 100)) {
+      Serial.println(F("Use: sound 0-100 (volume), sound mute|unmute, sound test (one beep), sound alarm (the top step's beeps)"));
+      return;
+    } else if (option) {
+      setSound(level, -1, true);
+    }
+    if (option && !soundAllowed()) Serial.println(F("(no sound: muted, sleep mode or volume 0)"));
+    printSound();  // without an option it only shows the sound settings
   } else if (strcmp(command, "pressure") == 0) {
     char *end = nullptr;
     long hPa = option ? strtol(option, &end, 10) : -1;
@@ -1781,7 +2108,7 @@ void runCommand(char *line) {
     printVoc();  // without an option it only shows the VOC index
   } else {
     Serial.println(F("Commands: status, files, csv m1|m5 [days], save, sleep on|off, brightness [auto|0-100], led, "
-                     "pressure [auto|700-1200], voc [reset]"));
+                     "sound [0-100|mute|unmute|test|alarm], pressure [auto|700-1200], voc [reset]"));
   }
 }
 
@@ -1804,6 +2131,13 @@ void readSerialCommands() {
 // ---------- Start and main loop ----------
 
 void setup() {
+  // The speaker's pin is only driven while a sound plays, and its amplifier only then has
+  // power (speakerPower())
+  pinMode(SPEAKER_PIN, INPUT);
+  if (SPEAKER_POWER_PIN >= 0) {
+    pinMode(SPEAKER_POWER_PIN, OUTPUT);
+    speakerPower(false);
+  }
   Serial.begin(115200);
   uint32_t start = millis();
   while (!Serial && millis() - start < 2000) delay(10);  // don't hang when no PC is connected
@@ -1818,7 +2152,7 @@ void setup() {
 
   settings.begin("co2monitor");
   sleepMode = settings.getBool("sleep", false);
-  if (sleepMode) Serial.println(F("Sleep mode on: LED off"));
+  if (sleepMode) Serial.println(F("Sleep mode on: LED only with the display"));
   loadSchedule();
   // The clock may still run from before a restart, so the schedule needs the time zone now
   setenv("TZ", TIME_ZONE, 1);
@@ -1828,6 +2162,15 @@ void setup() {
   // The saved level is used until the light sensor's first reading (on Auto, about 1 s
   // later; the display and the LED then fade to the new level).
   brightness = min(settings.getUChar("brightness", BRIGHTNESS_START), (uint8_t)100);
+  volume = min(settings.getUChar("volume", VOLUME_START), (uint8_t)100);
+  muted = settings.getBool("mute", false);
+  uint8_t savedDisplayTime = settings.getUChar("displaytime", displayOnTimeS);
+  if (isDisplayTime(savedDisplayTime)) displayOnTimeS = savedDisplayTime;
+  startSpeaker();
+  if (speakerReady && soundQueue && xTaskCreate(soundTask, "sound", 3072, nullptr, SOUND_TASK_PRIORITY, nullptr) != pdPASS) {
+    Serial.println(F("Speaker: task start failed, the speaker stays silent"));
+    speakerReady = false;
+  }
 
   // Both LEDs keep their last colour through a reset (for example from BlinkRGB), so clear them.
   // The 8 mm LED stays off until the first CO2 value, then fades in.
@@ -1907,20 +2250,27 @@ void loop() {
   updateWarmup();
   readSensors();
   saveBrightnessWhenDue();
+  updateAlarm();
+  saveSoundWhenDue();
   updateSchedule();
   updateLights();
   webLoop({co2Ppm, temperatureC, humidityPct, pressureHpa, lightLux, vocIndex, vocLearnSecondsLeft(),
-           warmupSecondsLeft(), sleepMode, schedule, brightness, autoBrightness});
+           warmupSecondsLeft(), sleepMode, schedule, brightness, autoBrightness, displayOnTimeS, volume, muted,
+           alarmStep});
 
   if (displayOn) {
-    if (sleepMessageShown && millis() - sleepMessageSince >= SLEEP_MESSAGE_MS) {
-      sleepMessageShown = false;
-      if (sleepMode) {
-        displayOff();  // fades out at once for the night
-      } else {
-        drawScreen();  // the values, until the display times out
+    if (sleepMessageShown) {
+      // The message stays its full time, then the values follow until the display's time is
+      // up (if it ran out meanwhile, the display fades out instead)
+      if (millis() - sleepMessageSince >= SLEEP_MESSAGE_MS) {
+        sleepMessageShown = false;
+        if (!warmingUp && displayTimeUp()) {
+          displayOff();
+        } else {
+          drawScreen();
+        }
       }
-    } else if (!warmingUp && millis() - displayOnSince >= DISPLAY_ON_TIME_MS) {
+    } else if (!warmingUp && displayTimeUp()) {
       displayOff();  // during the warm-up it stays on with the countdown
     } else if (screenChanged && millis() - lastDraw >= DISPLAY_REDRAW_MS) {
       drawScreen();

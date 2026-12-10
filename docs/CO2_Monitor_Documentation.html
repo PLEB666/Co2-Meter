@@ -86,10 +86,6 @@
   .wire { display: inline-block; width: 22px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
   .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
   .muted { color: var(--muted); }
-  .st { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
-  .st.have { background: var(--accent-soft); color: var(--accent); }
-  .st.ord { background: var(--info-soft); color: var(--info); }
-  .st.buy { background: var(--warn-soft); color: #7d5a00; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } .toc { columns: 1; } }
 
@@ -105,9 +101,9 @@
   <h1>CO<sub>2</sub> Monitor</h1>
   <p class="subtitle">ESP32-C6 &middot; Sensirion SCD-41 CO<sub>2</sub> sensor &middot; SHT45 temperature &amp; humidity &middot; 1.5" OLED &middot; light, pressure and air-quality sensors &middot; printed case</p>
   <div class="meta">
-    <span><b>Version</b> 0.73: screens slide in, sleeping clock</span>
-    <span><b>Updated</b> 1 Dec 2026</span>
-    <span><b>Status</b> case v5 designed; display, sensors and LED running on the Waveshare board, speaker not yet</span>
+    <span><b>Version</b> 0.79: speaker power switch</span>
+    <span><b>Updated</b> 10 Dec 2026</span>
+    <span><b>Status</b> case v5 designed; display, sensors, LED and speaker running on the Waveshare board</span>
   </div>
 </header>
 
@@ -135,9 +131,9 @@
 
   <p><b>Step 2:</b> the monitor joins your Wi-Fi, gets the time from the internet and keeps a <b>history</b> of the values in its own flash memory: 1-minute values for 14 days and 5-minute values for 3 years (<a href="#history">section 7</a>).</p>
 
-  <p><b>Step 3:</b> the monitor serves its own <b>web page</b>. Any browser on the home network shows the live values, graphs of any stored day and time range, and a CSV download, in light or dark mode (<a href="#webpage">section 8</a>). A <b>sleep mode</b> for the night switches the RGB LED off and shows a small moon on the display; a long press on the button or a switch on the web page turns it on and off, and a <b>sleep schedule</b> on the web page does it by itself at set times on the chosen days (<a href="#sleepmode">section 6</a>).</p>
+  <p><b>Step 3:</b> the monitor serves its own <b>web page</b>. Any browser on the home network shows the live values, graphs of any stored day and time range, and a CSV download, in light or dark mode (<a href="#webpage">section 8</a>). A <b>sleep mode</b> for the night keeps the RGB LED dark while the display is off and shows a small moon on the display; a long press on the button or a switch on the web page turns it on and off, and a <b>sleep schedule</b> on the web page does it by itself at set times on the chosen days (<a href="#sleepmode">section 6</a>). The <b>speaker</b> beeps when the CO<sub>2</sub> gets too high; its volume and a mute switch are on the web page, and it stays silent in sleep mode; between beeps a transistor switch takes its power away, so it doesn't hiss (<a href="#sound">section 6</a>). All the monitor's settings sit in one popup behind a gear at the top of the page.</p>
 
-  <p><b>Case (now):</b> the monitor moves into a printed case (<a href="#case">section 13</a>, design v5). In it the monitor gets a <b>1.5" 128&times;128 display</b>, a <b>light sensor</b>, a <b>pressure sensor</b>, an <b>air-quality sensor</b>, a <b>speaker</b>, a <b>panel button</b> and an <b>8&nbsp;mm LED</b> on the front, all on a smaller ESP32-C6 board with one USB-C port. The display, the three new sensors and the 8&nbsp;mm LED are here, and the firmware drives them (<a href="#firmware">section 6</a>); the speaker comes later. The breadboard prototype (<a href="#prototype">section 4</a>) is no longer needed. Next step after that: Matter for the Alexa Echo.</p>
+  <p><b>Case (now):</b> the monitor moves into a printed case (<a href="#case">section 13</a>, design v5). In it the monitor gets a <b>1.5" 128&times;128 display</b>, a <b>light sensor</b>, a <b>pressure sensor</b>, an <b>air-quality sensor</b>, a <b>speaker</b>, a <b>panel button</b> and an <b>8&nbsp;mm LED</b> on the front, all on a smaller ESP32-C6 board with one USB-C port. The display, the three new sensors, the 8&nbsp;mm LED and the speaker are here, and the firmware drives them (<a href="#firmware">section 6</a>). The breadboard prototype (<a href="#prototype">section 4</a>) is no longer needed. Next step after that: Matter for the Alexa Echo.</p>
 
   <p>The ESP32 talks to all I&sup2;C parts over one shared <b>I&sup2;C bus</b>, made of four wires: 3.3&nbsp;V, GND, SDA (data) and SCL (clock). In the case the bus runs as one chain of STEMMA QT cables from board to board (Figure 1). Each part has its own fixed address, so they don't get in each other's way. The button, the LED and the speaker each have their own pin (<a href="#pinout">section 3</a>).</p>
 
@@ -221,7 +217,7 @@
   <h3>Project files</h3>
   <table>
     <tr><th>File</th><th>Purpose</th></tr>
-    <tr><td><code>firmware/co2_monitor/co2_monitor.ino</code></td><td>Main program: the six I&sup2;C parts &rarr; 1.5" display with two screens, button wake and screen switch, 30&nbsp;s timeout, CO<sub>2</sub> colour on the 8&nbsp;mm LED, sleep mode and its schedule, serial output, Wi-Fi with a fixed address and internet time, no Wi-Fi icon on the display, Serial Monitor commands.</td></tr>
+    <tr><td><code>firmware/co2_monitor/co2_monitor.ino</code></td><td>Main program: the six I&sup2;C parts &rarr; 1.5" display with two screens, button wake and screen switch, 30&nbsp;s timeout (1 or 2&nbsp;min on the web page), CO<sub>2</sub> colour on the 8&nbsp;mm LED, sleep mode and its schedule, serial output, Wi-Fi with a fixed address and internet time, no Wi-Fi icon on the display, Serial Monitor commands.</td></tr>
     <tr><td><code>firmware/co2_monitor/history.h</code>, <code>history.cpp</code></td><td>History storage in the flash (section 7). The Arduino IDE shows them as tabs next to the main program.</td></tr>
     <tr><td><code>firmware/co2_monitor/web.h</code>, <code>web.cpp</code></td><td>Web server: the page and the data addresses it uses (section 8).</td></tr>
     <tr><td><code>firmware/co2_monitor/web/index.html</code>, <code>make_web_page.ps1</code>, <code>../web_page.h</code></td><td>The web page; the script packs it into <code>web_page.h</code>, the compressed copy the firmware serves (8.6).</td></tr>
@@ -233,9 +229,10 @@
     <tr><td><code>docs/CO2_Monitor_Documentation.html</code></td><td>This document (source).</td></tr>
     <tr><td><code>docs/CO2_Monitor_Documentation.pdf</code></td><td>PDF version, regenerated from the HTML after every change.</td></tr>
     <tr><td><code>docs/build_pdf.ps1</code></td><td>Script that turns the HTML into the PDF (uses Chrome or Edge in headless mode).</td></tr>
-    <tr><td><code>docs/web_page.png</code></td><td>Screenshot of the web page (Figure 6).</td></tr>
-    <tr><td><code>docs/web_page_phone.png</code></td><td>The web page on a phone, in three parts (Figure 7).</td></tr>
-    <tr><td><code>docs/case_v5_*.png</code></td><td>Pictures of the case model (Figures 10-14). The <code>case_v4_*.png</code> pictures belong to the earlier v4 model.</td></tr>
+    <tr><td><code>docs/web_page.png</code></td><td>Screenshot of the web page (Figure 7).</td></tr>
+    <tr><td><code>docs/web_page_phone.png</code></td><td>The web page on a phone, in three parts (Figure 8).</td></tr>
+    <tr><td><code>docs/web_page_settings.png</code></td><td>The sleep and mute chips, the settings popup and the sleep schedule on a phone, made with the mockup (Figure 9).</td></tr>
+    <tr><td><code>docs/case_v5_*.png</code></td><td>Pictures of the case model (Figures 11-15). The <code>case_v4_*.png</code> pictures belong to the earlier v4 model.</td></tr>
     <tr><td><code>cad/adafruit/*.step</code>, <code>LICENSE</code></td><td>Adafruit's 3D models of the sensor and speaker boards (MIT licence), the reference for the case model (section 13).</td></tr>
     <tr><td><code>cad/case_v5.py</code>, <code>viewer_template.html</code>, <code>requirements.txt</code></td><td>The case model, design v5 (section 13): one Python script with every size. It writes the STEP files for the printer, STL files and a 3D viewer page into <code>cad/out/v5/</code>.</td></tr>
     <tr><td><code>cad/test_pieces_v5.py</code></td><td>Cuts small test pieces out of the v5 base (section 13, <i>Printing</i>) and writes their STL files into <code>cad/out/v5/test_pieces/</code>.</td></tr>
@@ -248,37 +245,31 @@
 <!-- ============================================================ 2 -->
 <section id="hardware">
   <h2><span class="n">2</span>Hardware list</h2>
-  <p>Everything that goes into the case (design v5, <a href="#case">section 13</a>), as of 13 Nov 2026. <span class="st have">have</span> = here already, <span class="st ord">ordered</span> = on its way, <span class="st buy">to buy</span> = not ordered yet. The parts that were only used on the breadboard prototype are in <a href="#prototype">section 4</a>.</p>
+  <p>Everything that goes into the case (design v5, <a href="#case">section 13</a>), with the screws and the tools to put it together. The parts that were only used on the breadboard prototype are in <a href="#prototype">section 4</a>.</p>
   <table>
-    <tr><th class="c">#</th><th>Component</th><th>Role</th><th>Interface</th><th>Supply</th><th>Status</th></tr>
-    <tr><td class="c">1</td><td><b>Waveshare ESP32-C6-DEV-KIT-N16</b><br><span class="muted">with headers, Berrybase WS-30547; 16&nbsp;MB flash</span></td><td>Microcontroller: reads the sensors, drives the display, LED and speaker</td><td>1&times; USB-C</td><td>5&nbsp;V via USB &rarr; on-board 3.3&nbsp;V regulator</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">2</td><td><b>Adafruit SCD-41</b> (STEMMA QT)<br><span class="muted">Sensirion SCD41</span></td><td>CO<sub>2</sub> sensor (photoacoustic NDIR)</td><td>I&sup2;C <code>0x62</code></td><td>3.3-5&nbsp;V (we use 3.3&nbsp;V)</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">3</td><td><b>Adafruit SHT45</b> (STEMMA QT)<br><span class="muted">Sensirion SHT45</span></td><td>Temperature and relative humidity</td><td>I&sup2;C <code>0x44</code></td><td>3-5&nbsp;V (we use 3.3&nbsp;V)</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">4</td><td><b>Adafruit 1.5" 128&times;128 grayscale OLED</b> (4741)<br><span class="muted">SSD1327 controller</span></td><td>Display</td><td>I&sup2;C <code>0x3D</code>, STEMMA QT</td><td>3-5&nbsp;V (we use 3.3&nbsp;V)</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">5</td><td><b>Adafruit VEML7700 right angle</b> (5378)</td><td>Ambient light: dims the display and LED at night</td><td>I&sup2;C <code>0x10</code>, STEMMA QT</td><td>3-5&nbsp;V</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">6</td><td><b>Adafruit BMP580</b> (6411)</td><td>Air pressure for the SCD-41's pressure compensation</td><td>I&sup2;C <code>0x46</code>/<code>0x47</code>, STEMMA QT</td><td>3-5&nbsp;V</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">7</td><td><b>Adafruit SGP40</b> (4829)</td><td>Air quality (VOC index)</td><td>I&sup2;C <code>0x59</code>, STEMMA QT</td><td>3-5&nbsp;V</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">8</td><td><b>Adafruit STEMMA Speaker</b> (3885)</td><td>Alarm beeps</td><td>GPIO3 (PWM), 3-pin JST PH</td><td>5&nbsp;V</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">9</td><td><b>Panel button</b>, Berrybase 10130 (red)</td><td>Wakes the display, switches screens and sleep mode</td><td>GPIO2</td><td>-</td><td><span class="st ord">ordered</span></td></tr>
-    <tr><td class="c">10</td><td><b>8&nbsp;mm addressable LED</b>, Berrybase PL9823-F8 (diffused)</td><td>CO<sub>2</sub> colour on the front</td><td>GPIO18 (one data wire)</td><td>5&nbsp;V</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">11</td><td>STEMMA QT cables, plug to plug, 2 &times; 50&nbsp;mm</td><td>Chain: SHT45 to SCD-41, BMP580 to light sensor</td><td>JST SH 1.0&nbsp;mm</td><td>-</td><td><span class="st have">have</span></td></tr>
-    <tr><td class="c">12</td><td>STEMMA QT cables, plug to plug, 100&nbsp;mm and 200&nbsp;mm</td><td>Chain: light sensor to SHT45, SCD-41 to display</td><td>JST SH 1.0&nbsp;mm</td><td>-</td><td><span class="st ord">ordered</span></td></tr>
-    <tr><td class="c">13</td><td>STEMMA QT cable with female sockets, 150&nbsp;mm (Adafruit 4397)</td><td>ESP32 pins to the first sensor</td><td>JST SH 1.0&nbsp;mm</td><td>-</td><td><span class="st ord">ordered</span></td></tr>
-    <tr><td class="c">14</td><td>USB-C <b>data</b> cable</td><td>Power and programming. Charge-only cables don't work.</td><td>-</td><td>-</td><td><span class="st have">have</span></td></tr>
+    <tr><th class="c">#</th><th>Component</th><th>Role</th><th>Interface</th><th>Supply</th></tr>
+    <tr><td class="c">1</td><td><b>Waveshare ESP32-C6-DEV-KIT-N16</b><br><span class="muted">with headers, Berrybase WS-30547; 16&nbsp;MB flash</span></td><td>Microcontroller: reads the sensors, drives the display, LED and speaker</td><td>1&times; USB-C</td><td>5&nbsp;V via USB &rarr; on-board 3.3&nbsp;V regulator</td></tr>
+    <tr><td class="c">2</td><td><b>Adafruit SCD-41</b> (STEMMA QT)<br><span class="muted">Sensirion SCD41</span></td><td>CO<sub>2</sub> sensor (photoacoustic NDIR)</td><td>I&sup2;C <code>0x62</code></td><td>3.3-5&nbsp;V (we use 3.3&nbsp;V)</td></tr>
+    <tr><td class="c">3</td><td><b>Adafruit SHT45</b> (STEMMA QT)<br><span class="muted">Sensirion SHT45</span></td><td>Temperature and relative humidity</td><td>I&sup2;C <code>0x44</code></td><td>3-5&nbsp;V (we use 3.3&nbsp;V)</td></tr>
+    <tr><td class="c">4</td><td><b>Adafruit 1.5" 128&times;128 grayscale OLED</b> (4741)<br><span class="muted">SSD1327 controller</span></td><td>Display</td><td>I&sup2;C <code>0x3D</code>, STEMMA QT</td><td>3-5&nbsp;V (we use 3.3&nbsp;V)</td></tr>
+    <tr><td class="c">5</td><td><b>Adafruit VEML7700 right angle</b> (5378)</td><td>Ambient light: dims the display and LED at night</td><td>I&sup2;C <code>0x10</code>, STEMMA QT</td><td>3-5&nbsp;V</td></tr>
+    <tr><td class="c">6</td><td><b>Adafruit BMP580</b> (6411)</td><td>Air pressure for the SCD-41's pressure compensation</td><td>I&sup2;C <code>0x46</code>/<code>0x47</code>, STEMMA QT</td><td>3-5&nbsp;V</td></tr>
+    <tr><td class="c">7</td><td><b>Adafruit SGP40</b> (4829)</td><td>Air quality (VOC index)</td><td>I&sup2;C <code>0x59</code>, STEMMA QT</td><td>3-5&nbsp;V</td></tr>
+    <tr><td class="c">8</td><td><b>Adafruit STEMMA Speaker</b> (3885)</td><td>Alarm beeps</td><td>GPIO3 (PWM), 3-pin JST PH</td><td>5&nbsp;V through the switch (9)</td></tr>
+    <tr><td class="c">9</td><td><b>Speaker power switch</b><br><span class="muted">2N2907A (PNP), 2N2222A (NPN); resistors 2 &times; 1&nbsp;k&Omega;, 2 &times; 10&nbsp;k&Omega;</span></td><td>Gives the speaker 5&nbsp;V only around a beep, so it doesn't hiss (Figure 4)</td><td>GPIO11</td><td>5&nbsp;V</td></tr>
+    <tr><td class="c">10</td><td><b>Panel button</b>, Berrybase 10130 (red)</td><td>Wakes the display, switches screens and sleep mode</td><td>GPIO2</td><td>-</td></tr>
+    <tr><td class="c">11</td><td><b>8&nbsp;mm addressable LED</b>, Berrybase PL9823-F8 (diffused)</td><td>CO<sub>2</sub> colour on the front</td><td>GPIO18 (one data wire)</td><td>5&nbsp;V</td></tr>
+    <tr><td class="c">12</td><td>STEMMA QT cables, plug to plug, 3 &times; 50&nbsp;mm</td><td>Chain: SGP40 to BMP580, BMP580 to light sensor, SHT45 to SCD-41</td><td>JST SH 1.0&nbsp;mm</td><td>-</td></tr>
+    <tr><td class="c">13</td><td>STEMMA QT cables, plug to plug, 100&nbsp;mm and 200&nbsp;mm</td><td>Chain: light sensor to SHT45, SCD-41 to display</td><td>JST SH 1.0&nbsp;mm</td><td>-</td></tr>
+    <tr><td class="c">14</td><td>STEMMA QT cable with female sockets, 150&nbsp;mm (Adafruit 4397)</td><td>ESP32 pins to the first sensor</td><td>JST SH 1.0&nbsp;mm</td><td>-</td></tr>
+    <tr><td class="c">15</td><td>JST PH 3-pin cable with female sockets (Adafruit 3894)</td><td>Speaker to the ESP32 pins. The speaker's input is JST PH, not STEMMA QT.</td><td>JST PH 2.0&nbsp;mm</td><td>-</td></tr>
+    <tr><td class="c">16</td><td>Female-female jumper wires, about 7, 10-20&nbsp;cm</td><td>Button (2 wires), LED (3 wires) and the speaker switch (1 wire, GPIO11)</td><td>-</td><td>-</td></tr>
+    <tr><td class="c">17</td><td>USB-C <b>data</b> cable</td><td>Power and programming. Charge-only cables don't work.</td><td>-</td><td>-</td></tr>
+    <tr><td class="c">18</td><td>Screws: 4 &times; M3 &times; 10 countersunk, hex socket (DIN 7991); 8 &times; M2.5 &times; 5 and 4 &times; M2 &times; 5 countersunk, slotted (DIN 963); 2 &times; M2.5 &times; 6 and 2 &times; M2.5 &times; 4 hex socket, 2 M2.5 nuts; 4 &times; M2 &times; 6</td><td>Lid, sensor boards, ESP32, light sensor, display, speaker (details in section 13)</td><td>-</td><td>-</td></tr>
+    <tr><td class="c">19</td><td>4 stick-on rubber feet, &#8960;10-13 &times; 3-4&nbsp;mm</td><td>Under the base</td><td>-</td><td>-</td></tr>
+    <tr><td class="c">20</td><td>Tools: precision screwdriver with a flat blade 2-2.5&nbsp;mm wide, 2&nbsp;mm hex L-key, 5&nbsp;mm spanner or flat pliers</td><td>Assembly</td><td>-</td><td>-</td></tr>
   </table>
-
-  <h3>Still to buy</h3>
-  <table>
-    <tr><th>Part</th><th>For</th><th>Status</th></tr>
-    <tr><td>STEMMA QT cable, plug to plug, 50&nbsp;mm (a third one)</td><td>SGP40 to BMP580. Without it the SGP40 stays unplugged and the 150&nbsp;mm cable goes to the BMP580.</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>JST PH 3-pin cable with female sockets (Adafruit 3894)</td><td>Speaker to the ESP32 pins. The speaker's input is JST PH, not STEMMA QT.</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>Female-female jumper wires, about 6, 10-20&nbsp;cm</td><td>Button (2 wires) and LED (3 wires)</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>Screws: 4 &times; M3 &times; 10 countersunk, hex socket (DIN 7991); 2 &times; M2.5 &times; 6 and 2 &times; M2.5 &times; 4 hex socket; 4 &times; M2 &times; 6</td><td>Lid, light sensor, display, speaker. The countersunk M2 &times; 5 and M2.5 &times; 5 screws for the ESP32 and the sensor boards and the M2.5 nuts are here.</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>4 stick-on rubber feet, &#8960;10-13 &times; 3-4&nbsp;mm</td><td>Under the base</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>Dust mesh</td><td>Behind the sensor bays' side slots (type and thickness still open)</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>Drills &#8960;1.6-8&nbsp;mm and a pin vise, 2&nbsp;mm hex precision screwdriver, 2&nbsp;mm hex L-key, 5&nbsp;mm spanner</td><td>Opening the pilot holes, assembly. The school workshop may have them.</td><td><span class="st buy">to get</span></td></tr>
-  </table>
-  <p class="muted">Section 13 (<i>Parts for the case</i>) gives each part's details and where it goes; section 11 has notes on the boards. The firmware drives all of these parts except the speaker (section 6).</p>
+  <p class="muted">Section 13 (<i>Parts for the case</i>) gives each part's details and where it goes; section 11 has notes on the boards. The firmware drives all of these parts (section 6).</p>
   <div class="box note"><span class="label">Adding hardware:</span> add new I&sup2;C devices to the same chain (check that their address is not already used); give anything else its own free GPIO from the pin diagram.</div>
 </section>
 
@@ -326,7 +317,7 @@
       <text x="380" y="718" text-anchor="middle" font-size="10" fill="#57606a">1 &times; USB-C: native USB and a USB-serial chip (CH343P), joined by a hub chip</text>
       <g id="pin-rows"></g>
     </svg>
-    <figcaption>Figure 2: The Waveshare ESP32-C6-DEV-KIT-N16 from the top, antenna up, USB down. <b>Pin 1 of each row is at the USB end.</b> In the case the board lies upside down (section 13). It has the same two pin rows, in the same order, as Espressif's DevKitC-1 on the prototype, so the firmware's pins don't change. <b>Coloured pins are in use</b>, and the colour shows the part they lead to; the 5V pin feeds both the speaker and the 8&nbsp;mm LED. <b>White pins are free</b>; a dashed outline means use with care (list below). "LP" = low-power GPIO (can wake the chip from deep sleep). The drawing is schematic, not to scale; the labels printed on your board are what counts.</figcaption>
+    <figcaption>Figure 2: The Waveshare ESP32-C6-DEV-KIT-N16 from the top, antenna up, USB down. <b>Pin 1 of each row is at the USB end.</b> In the case the board lies upside down (section 13). It has the same two pin rows, in the same order, as Espressif's DevKitC-1 on the prototype, so the firmware's pins don't change. <b>Coloured pins are in use</b>, and the colour shows the part they lead to; the 5V pin feeds the 8&nbsp;mm LED and, through the switch on GPIO11, the speaker. <b>White pins are free</b>; a dashed outline means use with care (list below). "LP" = low-power GPIO (can wake the chip from deep sleep). The drawing is schematic, not to scale; the labels printed on your board are what counts.</figcaption>
   </figure>
 
   <h3>Pins used in the case</h3>
@@ -338,18 +329,16 @@
     <tr><td class="nowrap"><span class="sw" style="background:#0969da"></span>J3-11</td><td><b>GPIO22</b></td><td>I&sup2;C SCL (Arduino default for ESP32-C6)</td></tr>
     <tr><td class="nowrap"><span class="sw" style="background:#bc4c00"></span>J1-5</td><td><b>GPIO2</b></td><td>Panel button (internal pull-up, pressed = LOW)</td><td rowspan="2">jumper wire to each lug</td><td rowspan="2">yes</td></tr>
     <tr><td class="nowrap"><span class="sw" style="background:#bc4c00"></span>J3-2</td><td><b>GND</b></td><td>Panel button, other lug</td></tr>
-    <tr><td class="nowrap"><span class="sw" style="background:#8250df"></span>J1-4</td><td><b>GPIO3</b></td><td>Speaker SIG (tones by PWM)</td><td rowspan="3">JST PH 3-pin cable; the LED's 5&nbsp;V wire is joined to it</td><td rowspan="3">later</td></tr>
-    <tr><td class="nowrap"><span class="sw" style="background:linear-gradient(90deg,#8250df 50%,#1a7f37 50%)"></span>J1-3</td><td><b>5V</b></td><td>Speaker +, and the LED's VDD</td></tr>
-    <tr><td class="nowrap"><span class="sw" style="background:#8250df"></span>J1-2</td><td><b>GND</b></td><td>Speaker &minus;</td></tr>
+    <tr><td class="nowrap"><span class="sw" style="background:#8250df"></span>J1-4</td><td><b>GPIO3</b></td><td>Speaker SIG (tones by PWM)</td><td rowspan="3">JST PH 3-pin cable; the switch (Figure 4) sits in its + wire, and the LED's 5&nbsp;V wire is joined at the 5V end. On this cable: yellow = SIG, black = +, red = GND</td><td rowspan="3">yes</td></tr>
+    <tr><td class="nowrap"><span class="sw" style="background:linear-gradient(90deg,#8250df 50%,#1a7f37 50%)"></span>J1-3</td><td><b>5V</b></td><td>The LED's VDD, and the speaker's + through the switch</td></tr>
+    <tr><td class="nowrap"><span class="sw" style="background:#8250df"></span>J1-2</td><td><b>GND</b></td><td>Speaker &minus;, and the switch's Q2</td></tr>
+    <tr><td class="nowrap"><span class="sw" style="background:#8250df"></span>J1-6</td><td><b>GPIO11</b></td><td>Speaker power switch: high = the speaker has 5&nbsp;V</td><td>jumper wire to R1 (Figure 4)</td><td>yes</td></tr>
     <tr><td class="nowrap"><span class="sw" style="background:#1a7f37"></span>J3-7</td><td><b>GPIO18</b></td><td>8&nbsp;mm LED, DIN</td><td rowspan="2">jumper wires (Figure 3)</td><td rowspan="2">yes</td></tr>
     <tr><td class="nowrap"><span class="sw" style="background:#1a7f37"></span>J3-5</td><td><b>GND</b></td><td>8&nbsp;mm LED, GND</td></tr>
     <tr><td class="nowrap"><span class="sw" style="background:#bf3989"></span>(J1-8)</td><td><b>GPIO8</b></td><td>On-board RGB LED. It stays off now that the CO<sub>2</sub> colour is on GPIO18. In the case it faces the floor.</td><td>no wire</td><td>only with <code>BOARD_LED_TOO</code></td></tr>
   </table>
-  <p class="muted">Upside down in the case, J1 lies along the sensor chamber's double wall and J3 along the compartment's. None of these is a strapping pin. Still to do in the firmware:</p>
-  <ul class="muted">
-    <li>The speaker on GPIO3.</li>
-    <li>Warnings with the speaker when the air gets bad. (The room light already sets the brightness of the display and the LED, the BMP580's pressure goes to the SCD-41, and the VOC index is on the display, the LED and the web page, section 6.)</li>
-  </ul>
+  <p class="muted">Upside down in the case, J1 lies along the sensor chamber's double wall and J3 along the compartment's. None of these is a strapping pin.</p>
+  <div class="box warn"><span class="label">Speaker cable colours:</span> the colours of JST PH cables vary. On the cable used here <b>red is GND</b> and <b>black is +</b>, the other way round from the usual. Go by the speaker board's labels (SIG, +, &minus;) and follow each wire to its pin: SIG to GPIO3 (J1-4), + to the switch's Q1 (which takes 5V from J1-3), &minus; to GND (J1-2). J1-1, at the USB end, stays free.</div>
 
   <h3>Wiring the 8&nbsp;mm LED</h3>
   <p>The PL9823-F8 has a small chip inside, like the board's own RGB LED, so it needs <b>no resistors</b> and only one data wire: <b>DIN to GPIO18, VDD straight to 5V, GND to GND</b> (Figure 3). DOUT is only for a second LED and stays free. The two middle legs are the supply, and swapping VDD and GND can destroy the LED, so find the longest leg (GND) first. Test it on the breadboard before it goes into the case: the Serial Monitor command <code>led</code> (7.6) shows red, green and blue for 1&nbsp;s each.</p>
@@ -442,13 +431,179 @@
   </figure>
   <div class="box note"><span class="label">If the LED flickers or shows wrong colours:</span> on 5&nbsp;V the LED officially wants 3.5&nbsp;V on DIN, and the ESP32 sends 3.3&nbsp;V. With a short wire that usually works. If it doesn't, put a 1N4148 diode in the 5V wire, its band toward the LED. The LED then gets about 4.3&nbsp;V, and 3.3&nbsp;V is enough.</div>
 
+  <h3 id="speakerswitch">Switching the speaker's power</h3>
+  <p>The speaker's amplifier can't be switched off on its board: its shutdown pin is wired to its supply. While it has power it <b>hisses softly</b> and picks up the Wi-Fi as faint ticks, also between beeps. Two small transistors in its <b>+ wire</b> give it 5&nbsp;V only around a sound (Figure 4). <b>GPIO11 (J1-6)</b> switches them: high = the speaker has power. The firmware switches it on 0.1&nbsp;s before a beep and off 2&nbsp;s after the last one (section 6, <i>Sound and the CO<sub>2</sub> alarm</i>). Muted, in sleep mode and while the ESP32 starts, the speaker has no power at all.</p>
+  <p>Why in the + wire and not in GND: the speaker board's volume pot runs from SIG to the board's GND (Adafruit's schematic). With its GND cut, the whole board would float up to almost 5&nbsp;V and push a little current through the pot into GPIO3, which is not 5&nbsp;V tolerant. And why two transistors: a switch on the 5&nbsp;V side needs 5&nbsp;V on its base to be off, and GPIO11 gives only 3.3&nbsp;V. So Q2 (NPN) does what GPIO11 says, and Q1 (PNP) switches the 5&nbsp;V. A second NPN can't take Q1's place: on the 5&nbsp;V side it would give the speaker about 1&nbsp;V less, and keeping it off would take a current all the time.</p>
+  <figure>
+    <svg viewBox="0 20 760 488" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Transistor switch in the speaker's 5 V wire" font-family="Segoe UI, system-ui, sans-serif">
+      <!-- ESP32 -->
+      <rect x="20" y="30" width="160" height="368" rx="8" fill="#f3eefc" stroke="#8250df" stroke-width="1.5"/>
+      <g text-anchor="middle">
+        <text x="100" y="54" font-size="12" font-weight="700" fill="#1f2328">ESP32-C6</text>
+        <text x="100" y="69" font-size="10.5" fill="#57606a">Waveshare DEV-KIT-N16</text>
+      </g>
+      <g font-size="10.5" fill="#1f2328" text-anchor="end">
+        <text x="166" y="104"><tspan font-weight="700">GPIO3</tspan><tspan fill="#57606a"> J1-4</tspan></text>
+        <text x="166" y="154"><tspan font-weight="700">5V</tspan><tspan fill="#57606a"> J1-3</tspan></text>
+        <text x="166" y="304"><tspan font-weight="700">GPIO11</tspan><tspan fill="#57606a"> J1-6</tspan></text>
+        <text x="166" y="374"><tspan font-weight="700">GND</tspan><tspan fill="#57606a"> J1-2</tspan></text>
+      </g>
+      <g fill="#22272e">
+        <rect x="172" y="96" width="8" height="8" rx="1"/>
+        <rect x="172" y="146" width="8" height="8" rx="1"/>
+        <rect x="172" y="296" width="8" height="8" rx="1"/>
+        <rect x="172" y="366" width="8" height="8" rx="1"/>
+      </g>
+      <!-- speaker board -->
+      <rect x="600" y="70" width="140" height="328" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+      <g text-anchor="middle">
+        <text x="682" y="198" font-size="12" font-weight="700" fill="#1f2328">STEMMA</text>
+        <text x="682" y="213" font-size="12" font-weight="700" fill="#1f2328">Speaker</text>
+        <text x="682" y="229" font-size="10" fill="#57606a">Adafruit 3885</text>
+      </g>
+      <g fill="#22272e">
+        <rect x="600" y="96" width="8" height="8" rx="1"/>
+        <rect x="600" y="266" width="8" height="8" rx="1"/>
+        <rect x="600" y="366" width="8" height="8" rx="1"/>
+      </g>
+      <g font-size="10.5" font-weight="700" fill="#1f2328">
+        <text x="614" y="104">SIG</text>
+        <text x="614" y="274">+</text>
+        <text x="614" y="374">&minus;</text>
+      </g>
+      <!-- wires to the parts -->
+      <g stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <line x1="180" y1="100" x2="600" y2="100" stroke="#1e63d6"/>
+        <polyline points="180,150 470,150 470,175" stroke="#d32f2f"/>
+        <line x1="215" y1="150" x2="215" y2="188" stroke="#1a7f37"/>
+        <polyline points="470,255 470,270 600,270" stroke="#e36209"/>
+        <line x1="180" y1="300" x2="240" y2="300" stroke="#8250df"/>
+        <line x1="180" y1="370" x2="600" y2="370" stroke="#24292f"/>
+      </g>
+      <polygon points="208,186 222,186 215,198" fill="#1a7f37"/>
+      <!-- connections between the parts -->
+      <g stroke="#57606a" stroke-width="2" fill="none">
+        <line x1="400" y1="150" x2="400" y2="167"/>
+        <line x1="400" y1="197" x2="400" y2="223"/>
+        <line x1="400" y1="215" x2="420" y2="215"/>
+        <line x1="400" y1="253" x2="400" y2="260"/>
+        <line x1="270" y1="300" x2="350" y2="300"/>
+        <line x1="320" y1="300" x2="320" y2="320"/>
+        <line x1="320" y1="350" x2="320" y2="370"/>
+        <line x1="400" y1="340" x2="400" y2="370"/>
+      </g>
+      <!-- resistors -->
+      <g fill="#fff" stroke="#57606a" stroke-width="1.5">
+        <rect x="394" y="167" width="12" height="30" rx="2"/>
+        <rect x="394" y="223" width="12" height="30" rx="2"/>
+        <rect x="240" y="294" width="30" height="12" rx="2"/>
+        <rect x="314" y="320" width="12" height="30" rx="2"/>
+      </g>
+      <!-- Q1: PNP, emitter up to 5 V, collector down to the speaker's + -->
+      <g transform="translate(460 215)" stroke="#24292f" stroke-width="2" fill="none">
+        <circle r="24" fill="#fff" stroke="#57606a" stroke-width="1.5"/>
+        <line x1="-40" y1="0" x2="-8" y2="0"/>
+        <line x1="-8" y1="-14" x2="-8" y2="14" stroke-width="3"/>
+        <polyline points="-8,-6 10,-20 10,-40"/>
+        <polyline points="-8,6 10,20 10,40"/>
+        <polygon points="-1.7,-10.9 5.95,-12.44 1.65,-17.96" fill="#24292f" stroke="none"/>
+      </g>
+      <!-- Q2: NPN, collector up to R3, emitter down to GND -->
+      <g transform="translate(390 300)" stroke="#24292f" stroke-width="2" fill="none">
+        <circle r="24" fill="#fff" stroke="#57606a" stroke-width="1.5"/>
+        <line x1="-40" y1="0" x2="-8" y2="0"/>
+        <line x1="-8" y1="-14" x2="-8" y2="14" stroke-width="3"/>
+        <polyline points="-8,-6 10,-20 10,-40"/>
+        <polyline points="-8,6 10,20 10,40"/>
+        <polygon points="5.5,16.5 -2.17,14.96 2.13,9.44" fill="#24292f" stroke="none"/>
+      </g>
+      <!-- junctions -->
+      <circle cx="215" cy="150" r="4" fill="#d32f2f"/>
+      <circle cx="400" cy="150" r="4" fill="#d32f2f"/>
+      <circle cx="400" cy="215" r="4" fill="#57606a"/>
+      <circle cx="320" cy="300" r="4" fill="#57606a"/>
+      <circle cx="320" cy="370" r="4" fill="#24292f"/>
+      <circle cx="400" cy="370" r="4" fill="#24292f"/>
+      <!-- leg letters -->
+      <g font-size="9.5" font-weight="700" fill="#57606a">
+        <text x="476" y="184">E</text>
+        <text x="476" y="252">C</text>
+        <text x="425" y="210">B</text>
+        <text x="406" y="270">C</text>
+        <text x="406" y="336">E</text>
+        <text x="355" y="295">B</text>
+      </g>
+      <!-- part names -->
+      <g font-size="10.5" fill="#1f2328">
+        <text x="494" y="211" font-weight="700">Q1  2N2907A</text>
+        <text x="494" y="225" fill="#57606a">PNP (or BC327)</text>
+        <text x="424" y="300" font-weight="700">Q2  2N2222A</text>
+        <text x="424" y="314" fill="#57606a">NPN (or BC337, BC547)</text>
+        <text x="255" y="287" text-anchor="middle"><tspan font-weight="700">R1</tspan> 1 k&Omega;</text>
+        <text x="308" y="332" text-anchor="end" font-weight="700">R2</text>
+        <text x="308" y="346" text-anchor="end">10 k&Omega;</text>
+        <text x="388" y="235" text-anchor="end" font-weight="700">R3</text>
+        <text x="388" y="249" text-anchor="end">1 k&Omega;</text>
+        <text x="388" y="179" text-anchor="end" font-weight="700">R4</text>
+        <text x="388" y="193" text-anchor="end">10 k&Omega;</text>
+      </g>
+      <!-- what each wire carries -->
+      <g font-size="10" fill="#57606a">
+        <text x="390" y="93" text-anchor="middle">tones (PWM), wired as before</text>
+        <text x="300" y="143" text-anchor="middle">5 V</text>
+        <text x="535" y="263" text-anchor="middle">switched 5 V</text>
+        <text x="190" y="320">high = speaker on</text>
+        <text x="250" y="363" text-anchor="middle">GND</text>
+        <text x="226" y="202">to the 8 mm LED's VDD</text>
+        <text x="226" y="215">(always 5 V, Figure 3)</text>
+      </g>
+      <!-- the legs of TO-92 transistors -->
+      <line x1="20" y1="414" x2="740" y2="414" stroke="#d0d7de"/>
+      <text x="20" y="434" font-size="10.5" font-weight="700" fill="#1f2328">Which leg is which: flat side toward you, legs down</text>
+      <g transform="translate(40 446)">
+        <rect width="26" height="22" rx="3" fill="#30363d"/>
+        <g stroke="#8c959f" stroke-width="2"><line x1="5" y1="22" x2="5" y2="36"/><line x1="13" y1="22" x2="13" y2="36"/><line x1="21" y1="22" x2="21" y2="36"/></g>
+        <g font-size="9.5" font-weight="700" fill="#1f2328" text-anchor="middle"><text x="5" y="48">E</text><text x="13" y="48">B</text><text x="21" y="48">C</text></g>
+      </g>
+      <g font-size="10" fill="#1f2328">
+        <text x="80" y="461"><tspan font-weight="700">2N2907A</tspan> (Q1), <tspan font-weight="700">2N2222A</tspan> (Q2), most other 2N types:</text>
+        <text x="80" y="475" fill="#57606a">E, B, C from the left</text>
+      </g>
+      <g transform="translate(400 446)">
+        <rect width="26" height="22" rx="3" fill="#30363d"/>
+        <g stroke="#8c959f" stroke-width="2"><line x1="5" y1="22" x2="5" y2="36"/><line x1="13" y1="22" x2="13" y2="36"/><line x1="21" y1="22" x2="21" y2="36"/></g>
+        <g font-size="9.5" font-weight="700" fill="#bc4c00" text-anchor="middle"><text x="5" y="48">C</text><text x="13" y="48">B</text><text x="21" y="48">E</text></g>
+      </g>
+      <g font-size="10" fill="#1f2328">
+        <text x="440" y="461"><tspan font-weight="700">BC327, BC337, BC547 and ON Semi's P2N2222A:</tspan></text>
+        <text x="440" y="475" fill="#bc4c00">C, B, E: the other way round. Check the print on yours.</text>
+      </g>
+    </svg>
+    <figcaption>Figure 4: The switch in the speaker's + wire. Schematic, not to scale; the wire colours are only examples (the speaker cable's own colours are in the box above). <b>GPIO11 high:</b> Q2 conducts and pulls Q1's base down through R3, so Q1 connects the speaker's + to 5&nbsp;V. <b>GPIO11 low</b>, or not set yet while the ESP32 starts: R2 keeps Q2 off, R4 keeps Q1 off, and the speaker has no power. SIG and GND go to the speaker as before; the LED's VDD stays on the unswitched 5&nbsp;V. Bottom: the legs of the transistors, which differ between types.</figcaption>
+  </figure>
+  <p><b>What to solder to what</b> (the letters are the transistors' legs, Figure 4 bottom):</p>
+  <table>
+    <tr><th style="width:36%">From</th><th>Solder to</th></tr>
+    <tr><td><b>5V</b> (J1-3)</td><td>Q1's <b>E</b>, one end of <b>R4</b>, and the LED's VDD wire</td></tr>
+    <tr><td>Q1's <b>B</b></td><td>the other end of R4, and one end of <b>R3</b></td></tr>
+    <tr><td>Q1's <b>C</b></td><td>the speaker's <b>+</b> wire</td></tr>
+    <tr><td>R3, other end</td><td>Q2's <b>C</b></td></tr>
+    <tr><td><b>GPIO11</b> (J1-6), a new jumper wire</td><td>one end of <b>R1</b></td></tr>
+    <tr><td>R1, other end</td><td>Q2's <b>B</b>, and one end of <b>R2</b></td></tr>
+    <tr><td><b>GND</b> (J1-2)</td><td>Q2's <b>E</b>, the other end of R2, and the speaker's <b>&minus;</b> wire</td></tr>
+    <tr><td><b>GPIO3</b> (J1-4)</td><td>the speaker's <b>SIG</b> wire, as before</td></tr>
+  </table>
+  <p><b>Parts:</b> Q1 = <b>2N2907A</b> (PNP; a BC327 works too, with its legs the other way round), Q2 = <b>2N2222A</b> (NPN; a BC337 or BC547 works too), R1 and R3 = 1&nbsp;k&Omega;, R2 and R4 = 10&nbsp;k&Omega; (any small 1/4&nbsp;W resistors), one more female jumper wire for GPIO11, and heat shrink. R1 lets about 2.6&nbsp;mA out of GPIO11 into Q2's base. R2 keeps Q2 off while GPIO11 floats during a start or an upload. R3 lets about 4&nbsp;mA out of Q1's base, enough for the speaker even at full volume. R4 holds Q1's base at 5&nbsp;V, so it is fully off. Other types work too if they are the same kind (PNP for Q1, NPN for Q2) and carry 0.5&nbsp;A (a 2N3906 or BC557 carries only 0.1-0.2&nbsp;A, enough at a low volume), but their legs may be in another order.</p>
+  <div class="box note"><span class="label">Building it:</span> solder it on the bench, before it goes into the case. Most joints are leg to leg: R4 straight across Q1's E and B legs, R2 across Q2's B and E legs, and R3 from Q1's B to Q2's C. Heat-shrink every joint, so no bare leg can touch another. <b>The LED stays on the unswitched 5&nbsp;V:</b> if its VDD wire is joined into the speaker's + wire now (section 13), take the speaker's + wire out of that joint and solder it to Q1's C; the joint (5V and the LED's VDD) then also takes Q1's E and R4. The case has no place made for the switch: bend the legs so the transistors lie flat, wrap the block in heat shrink, lay it where it fits next to the ESP32's pins, and check that the lid still closes (the speaker sits about 6.5&nbsp;mm above the plug tops).</div>
+  <div class="box note"><span class="label">Testing it:</span> a multimeter between the speaker's + and &minus; shows 0&nbsp;V while the speaker is silent. Type <code>sound test</code> (not muted, not in sleep mode): it shows nearly the 5V pin's voltage, the beep sounds, and 2&nbsp;s later it is back at 0&nbsp;V. With your ear at the speaker between beeps: no hiss. Silent with 0&nbsp;V during the test: check the GPIO11 wire and the legs (Figure 4 bottom). A hiss all the time: Q1 doesn't switch off, check R4 and Q1's legs.</div>
+
   <h3>Pins to avoid (or use with care)</h3>
   <ul>
     <li><b>Strapping pins GPIO4, GPIO5, GPIO8, GPIO9, GPIO15:</b> their level during reset decides how the chip boots. A button or sensor pulling one of them low can stop the board from starting. GPIO8 also drives the on-board RGB LED, and GPIO9 is the BOOT button.</li>
     <li><b>GPIO12 / GPIO13:</b> native USB (D&minus; / D+). Using them breaks the native USB port.</li>
     <li><b>GPIO16 / GPIO17:</b> UART0 TX/RX, used by the USB-serial chip and the Serial Monitor.</li>
-    <li><b>5V pin:</b> carries 5&nbsp;V from USB. In the case it feeds only the speaker and the LED. <b>The GPIOs are not 5&nbsp;V tolerant.</b> Never connect 5&nbsp;V to a GPIO or to the I&sup2;C chain.</li>
-    <li><b>Good free pins for later:</b> GPIO0, 1, 6, 7 (low-power GPIOs, some with ADC), GPIO10, 11, 19, 20, 21.</li>
+    <li><b>5V pin:</b> carries 5&nbsp;V from USB. In the case it feeds only the LED and, through the switch, the speaker. <b>The GPIOs are not 5&nbsp;V tolerant.</b> Never connect 5&nbsp;V to a GPIO or to the I&sup2;C chain.</li>
+    <li><b>Good free pins for later:</b> GPIO0, 1, 6, 7 (low-power GPIOs, some with ADC), GPIO10, 19, 20, 21. GPIO11 now switches the speaker's power.</li>
   </ul>
   <div class="box warn"><span class="label">Power the sensors from 3.3&nbsp;V only.</span> The Adafruit boards would accept 5&nbsp;V, but their I&sup2;C pull-up resistors connect to their supply pin. At 5&nbsp;V they would pull SDA/SCL to 5&nbsp;V, and the ESP32-C6 pins are not 5&nbsp;V tolerant.</div>
 </section>
@@ -561,13 +716,14 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
         <li><b>SGP40</b>: one raw reading per second, compensated with the SHT45's own temperature and humidity (the air in the case, where the SGP40 is too). Sensirion's algorithm turns it into the <b>VOC index</b>: 100 = the room's usual air, higher = more VOCs (smells, solvents, cooking), lower = fewer. The algorithm starts as soon as the internet time is there (at most 60&nbsp;s after start-up), because it first checks whether it can carry on with what it had learned before the restart (<i>VOC index</i> below). The first index comes 45&nbsp;s later, so it is there when the warm-up ends. It keeps learning during the warm-up and in sleep mode.</li>
         <li>The <b>VOC index</b> is on the display (main screen and sensor screen) and on the web page, and it is <b>stored</b> with the other values (sections 7 and 8). The <b>air pressure</b> is on the sensor screen, stored and shown on the web page too. The <b>light</b> is on the sensor screen, printed (Serial, <code>status</code>) and shown at the bottom of the web page; it is not stored.</li>
         <li><b>Warm-up</b>: for the first 120&nbsp;s after start-up the sensors measure, but no value is shown, printed or saved. The values from this time are thrown away. The display stays on and counts down ("warming up", 120&nbsp;s &hellip; 1&nbsp;s).</li>
-        <li><b>Display</b>: the 1.5" OLED, turned for the case, with <b>two screens</b> (Figure 4). The <b>main screen</b> is the prototype's: CO<sub>2</sub> large, temperature and humidity below it, and a small line with the VOC index at the bottom. The <b>sensor screen</b> lists all six values: CO<sub>2</sub>, temperature, humidity, air pressure, light and the VOC index. A <b>short press</b> on the button switches between them (<i>The button</i> below). The display always wakes up with the main screen. It is on during the warm-up, then for 30&nbsp;s with the first values, and for 30&nbsp;s after every button press: each press starts the 30&nbsp;s again. It fades in in 0.5&nbsp;s and out in 1&nbsp;s; when off, the panel is fully dark and the content is kept. A whole picture takes about 0.2&nbsp;s on the I&sup2;C bus, so it is redrawn at most once a second. When the button switches the screen, the new one slides in sideways. Its brightness follows the room light (<i>Brightness</i> below).</li>
-        <li><b>8&nbsp;mm LED</b> (GPIO18, Figure 3): dimmed to suit the room light, on all the time except in sleep mode, shows the CO<sub>2</sub> level with the colours of the Technoline WL 1030's traffic light, dark green, light green, orange and red, but blended smoothly instead of in steps (see <i>CO<sub>2</sub> rating</i> below). The VOC index doesn't change its colour (<code>LED_SHOWS_VOC</code>), but from VENTILATE (250) on, and from 2000&nbsp;ppm CO<sub>2</sub>, the LED slowly <b>breathes</b> (see <i>VOC index</i> below). It stays off until the first value after the warm-up, then fades in.</li>
-        <li><b>Sleep mode</b>: LED off, a small moon on the display. Hold the button for 2&nbsp;s or use the switch on the web page, or let the <b>sleep schedule</b> switch it at set times (see <i>Sleep mode</i> and <i>Sleep schedule</i> below).</li>
+        <li><b>Display</b>: the 1.5" OLED, turned for the case, with <b>two screens</b> (Figure 5). The <b>main screen</b> is the prototype's: CO<sub>2</sub> large, temperature and humidity below it, and a small line with the VOC index at the bottom. The <b>sensor screen</b> lists all six values: CO<sub>2</sub>, temperature, humidity, air pressure, light and the VOC index. A <b>short press</b> on the button switches between them (<i>The button</i> below). The display always wakes up with the main screen. It is on during the warm-up, then for the <b>display time</b> with the first values, and for the display time after every button press: each press starts it again. The display time is 30&nbsp;s, or 1 or 2&nbsp;min as chosen in the web page's settings (8.3). It fades in in 0.5&nbsp;s and out in 1&nbsp;s; when off, the panel is fully dark and the content is kept. A whole picture takes about 0.2&nbsp;s on the I&sup2;C bus, so it is redrawn at most once a second. When the button switches the screen, the new one slides in sideways. Its brightness follows the room light (<i>Brightness</i> below).</li>
+        <li><b>8&nbsp;mm LED</b> (GPIO18, Figure 3): dimmed to suit the room light, on all the time except in sleep mode (where a press of the button lights it with the display), shows the CO<sub>2</sub> level with the colours of the Technoline WL 1030's traffic light, dark green, light green, orange and red, but blended smoothly instead of in steps (see <i>CO<sub>2</sub> rating</i> below). The VOC index doesn't change its colour (<code>LED_SHOWS_VOC</code>), but from VENTILATE (250) on, and from 2000&nbsp;ppm CO<sub>2</sub>, the LED slowly <b>breathes</b> (see <i>VOC index</i> below). It stays off until the first value after the warm-up, then fades in.</li>
+        <li><b>Sleep mode</b>: the LED is dark while the display is, a small moon on the display, the speaker silent. Whenever the display is on, the LED is on with it: a press lights both, and they fade out together. Hold the button for 2&nbsp;s or use the switch on the web page, or let the <b>sleep schedule</b> switch it at set times (see <i>Sleep mode</i> and <i>Sleep schedule</i> below).</li>
+        <li><b>Speaker</b> (GPIO3): three short beeps when the CO<sub>2</sub> reaches 1500&nbsp;ppm, again every 15&nbsp;min while it stays that high; a press on the button stops the repeats. Volume 0-100&nbsp;% and a mute switch on the web page (see <i>Sound and the CO<sub>2</sub> alarm</i> below).</li>
         <li><b>Brightness</b>: one level, 0-100&nbsp;%, for the display and the LED together. On <i>Auto</i> the light sensor sets it; the web page and the Serial Monitor can set a fixed level instead (see <i>Brightness</i> below).</li>
         <li><b>Fading</b>: like a smart bulb, the light never jumps. A new brightness, a new LED colour, and the LED or the display going on or off all fade over 1&nbsp;s, the display going on over 0.5&nbsp;s (see <i>Fading</i> below).</li>
         <li><b>Serial</b>: one line per CO<sub>2</sub> reading after the warm-up, with all six values and the brightness, usable in the Serial Monitor and the Serial Plotter.</li>
-        <li><b>Wi-Fi and clock</b>: connects with the details in <code>secrets.h</code> at the fixed address 192.168.178.40 (8.2) and reconnects by itself. Gets the time (UTC) from the internet and updates it every 3&nbsp;hours. After 10&nbsp;s without a connection a small <b>no Wi-Fi icon</b> appears in the display's top line, next to where the moon goes (Figure 4), and it goes again as soon as Wi-Fi is back. The 10&nbsp;s (<code>WIFI_ICON_DELAY_MS</code>) keep it from flashing up at every start and when the router drops the monitor for a moment. It also shows when <code>secrets.h</code> has no network. Everything else carries on without Wi-Fi: the display, the LED and the sensors work as usual, and the history keeps recording, because the clock runs on once it is set (before that, the values wait in RAM for up to 24&nbsp;h, section 7). Only the web page can't be reached.</li>
+        <li><b>Wi-Fi and clock</b>: connects with the details in <code>secrets.h</code> at the fixed address 192.168.178.40 (8.2) and reconnects by itself. Gets the time (UTC) from the internet and updates it every 3&nbsp;hours. After 10&nbsp;s without a connection a small <b>no Wi-Fi icon</b> appears in the display's top line, next to where the moon goes (Figure 5), and it goes again as soon as Wi-Fi is back. The 10&nbsp;s (<code>WIFI_ICON_DELAY_MS</code>) keep it from flashing up at every start and when the router drops the monitor for a moment. It also shows when <code>secrets.h</code> has no network. Everything else carries on without Wi-Fi: the display, the LED and the sensors work as usual, and the history keeps recording, because the clock runs on once it is set (before that, the values wait in RAM for up to 24&nbsp;h, section 7). Only the web page can't be reached.</li>
         <li><b>History</b>: stores 1-minute and 5-minute values of CO<sub>2</sub>, temperature, humidity, air pressure and the VOC index in the flash (section 7). You can view them with commands in the Serial Monitor (7.6).</li>
         <li><b>Web page</b>: live values, graphs and CSV downloads in a browser on the home network (section 8).</li>
         <li>A missing part is reported on Serial and by <code>status</code>; the display shows <code>--</code> for its value (or "SCD-41 missing"). The rest keeps working.</li>
@@ -640,11 +796,11 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
           <circle cx="64" cy="36" r="22" fill="#f2f2f2"/>
           <circle cx="77" cy="25" r="20" fill="#05080c"/>
           <text x="64" y="86" font-size="20" text-anchor="middle" class="mono" fill="#f2f2f2">Sleep mode</text>
-          <text x="64" y="103" font-size="10" text-anchor="middle" class="mono" fill="#f2f2f2">on - LED off</text>
+          <text x="64" y="108" font-size="20" text-anchor="middle" class="mono" fill="#f2f2f2">on</text>
         </g>
         <text x="76" y="167" font-size="10" text-anchor="middle" fill="#57606a">Short press: sensor screen</text>
         <text x="76" y="339" font-size="10" text-anchor="middle" fill="#57606a">During the 120 s warm-up</text>
-        <text x="224" y="339" font-size="10" text-anchor="middle" fill="#57606a">After a long press, for 2.5 s</text>
+        <text x="224" y="339" font-size="10" text-anchor="middle" fill="#57606a">New sleep mode, for 2.5 s</text>
         <g transform="translate(160 12)">
           <rect x="-8" y="-8" width="144" height="144" rx="6" fill="#1d3557"/>
           <rect width="128" height="128" fill="#05080c"/>
@@ -702,21 +858,22 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
         <text x="76" y="511" font-size="10" text-anchor="middle" fill="#57606a">No Wi-Fi: icon at the top</text>
         <text x="224" y="511" font-size="10" text-anchor="middle" fill="#57606a">Sleep mode and no Wi-Fi</text>
       </svg>
-      <figcaption>Figure 4: The 1.5" display, 128&nbsp;&times;&nbsp;128 pixels. At the top, twice the size, the <b>main screen</b> with the prototype's layout: CO<sub>2</sub> and its rating at the top, temperature and humidity (from the SHT45) below the line, and the VOC index with its rating in the bottom line ("learning" instead of GOOD or OK for 3 hours after a fresh start). Below it the <b>sensor screen</b> that a short press switches to: all six values, the name and unit small, the value large (one decimal for temperature, humidity and pressure, and for light below 100&nbsp;lux; "missing" for a sensor that was not found). In sleep mode a small moon sits next to "CO2 ppm" or "Sensors". After 10&nbsp;s without Wi-Fi the <b>no Wi-Fi icon</b> joins it, a Wi-Fi fan with a small x (bottom row; 11&nbsp;&times;&nbsp;8 pixels, as high as the text). On the main screen the icons sit centred between "CO2 ppm" and the rating, side by side when both are on, and even next to the widest rating, VENTILATE, 4 pixels stay free. On the sensor screen they follow "Sensors". During the warm-up the main screen counts down; the sensor screen then shows <code>--</code> for every value and "warm-up 87s" at the top right, or only "87s" while the no Wi-Fi icon needs the room. A long press on the button confirms the new mode on the full screen (a sun with "off - LED on" when it is switched off). In the case the display is turned a quarter turn, so the firmware turns the picture back (<code>OLED_ROTATION</code> 3).</figcaption>
+      <figcaption>Figure 5: The 1.5" display, 128&nbsp;&times;&nbsp;128 pixels. At the top, twice the size, the <b>main screen</b> with the prototype's layout: CO<sub>2</sub> and its rating at the top, temperature and humidity (from the SHT45) below the line, and the VOC index with its rating in the bottom line ("learning" instead of GOOD or OK for 3 hours after a fresh start). Below it the <b>sensor screen</b> that a short press switches to: all six values, the name and unit small, the value large (one decimal for temperature, humidity and pressure, and for light below 100&nbsp;lux; "missing" for a sensor that was not found). In sleep mode a small moon sits next to "CO2 ppm" or "Sensors". After 10&nbsp;s without Wi-Fi the <b>no Wi-Fi icon</b> joins it, a Wi-Fi fan with a small x (bottom row; 11&nbsp;&times;&nbsp;8 pixels, as high as the text). On the main screen the icons sit centred between "CO2 ppm" and the rating, side by side when both are on, and even next to the widest rating, VENTILATE, 4 pixels stay free. On the sensor screen they follow "Sensors". During the warm-up the main screen counts down; the sensor screen then shows <code>--</code> for every value and "warm-up 87s" at the top right, or only "87s" while the no Wi-Fi icon needs the room. When sleep mode changes while the display is on, the full screen confirms it for 2.5&nbsp;s (a sun with "Sleep mode off" when it is switched off). In the case the display is turned a quarter turn, so the firmware turns the picture back (<code>OLED_ROTATION</code> 3).</figcaption>
     </figure>
   </div>
 
-  <div class="box note"><span class="label">New sensors:</span> the light sensor sets the brightness, the BMP580's air pressure corrects the CO<sub>2</sub> value, and the SGP40's VOC index is on the display and the web page (all below). The speaker comes later (section 3, <i>Pins used in the case</i>).</div>
+  <div class="box note"><span class="label">New sensors:</span> the light sensor sets the brightness, the BMP580's air pressure corrects the CO<sub>2</sub> value, and the SGP40's VOC index is on the display and the web page (all below). The speaker beeps when the CO<sub>2</sub> gets too high (<i>Sound and the CO<sub>2</sub> alarm</i> below).</div>
 
   <h3 id="button">The button and the two screens</h3>
   <table>
     <tr><th style="width:28%">Press</th><th>What happens</th></tr>
-    <tr><td>Short press, display off</td><td>The display wakes with the <b>main screen</b> and fades in in 0.5&nbsp;s. It stays on for 30&nbsp;s.</td></tr>
-    <tr><td>Short press, display on</td><td>Switches between the <b>main screen</b> and the <b>sensor screen</b> (Figure 4), and starts the 30&nbsp;s again. The new screen <b>slides in</b> sideways and pushes the old one out, like pages on a phone: the sensor screen comes in from the right, the main screen from the left.</td></tr>
+    <tr><td>Short press, display off</td><td>The display wakes with the <b>main screen</b> and fades in in 0.5&nbsp;s. It stays on for the display time: 30&nbsp;s, or 1 or 2&nbsp;min as set on the web page (8.3). In <b>sleep mode</b> the <b>LED</b> comes on with it and goes out with it (<i>Sleep mode</i> below).</td></tr>
+    <tr><td>Short press, display on</td><td>Switches between the <b>main screen</b> and the <b>sensor screen</b> (Figure 5), and starts the display time again. The new screen <b>slides in</b> sideways and pushes the old one out, like pages on a phone: the sensor screen comes in from the right, the main screen from the left.</td></tr>
     <tr><td>Hold for 2&nbsp;s</td><td>Switches <b>sleep mode</b> on or off (<i>Sleep mode</i> below). The screen doesn't switch; after the confirmation the main screen follows, or the display fades out when sleep mode was switched on.</td></tr>
   </table>
   <ul>
-    <li><b>Every press</b> starts the display's 30&nbsp;s again, from the moment the button goes down. A press that wakes the display doesn't switch the screen, so the display always comes back with the main screen.</li>
+    <li><b>Every press</b> starts the display time again, from the moment the button goes down. A press that wakes the display doesn't switch the screen, so the display always comes back with the main screen.</li>
+    <li>During a <b>CO<sub>2</sub> alarm</b> any press also stops the alarm's repeats (<i>Sound and the CO<sub>2</sub> alarm</i> below).</li>
     <li>The screen switches when the button is <b>let go</b>, not when it goes down: only then is it clear that the press was not the start of a long press.</li>
     <li>Drawing a screen holds the program for about 0.2&nbsp;s, longer than a quick press. An interrupt on the button pin notes every press of at least 20&nbsp;ms, so a press during a redraw still switches the screen, a moment later.</li>
     <li><b>New values sweep in from right to left</b>, in about 0.2&nbsp;s. That is normal for this display on I&sup2;C: it shows each line as soon as it arrives and has no second memory to prepare the next picture in. A whole picture is 8,192 bytes (128&nbsp;&times;&nbsp;128 pixels with 16 grey levels each), 8 times as much as on the prototype's 0.96" display, where the same thing was too quick to see. The library sends it at 400&nbsp;kHz, the most the display chip allows, and the firmware sends the whole picture at every redraw. The display chip always fills its lines in the same order; turned for the case (<code>OLED_ROTATION</code> 3), that order runs from right to left. It could be made quicker by sending only the part that changed (about 60&nbsp;ms for a new CO<sub>2</sub> value), by a faster I&sup2;C clock for the display (beyond its specification, and the sensors share the bus), or by wiring the display over SPI (about 7&nbsp;ms, but 5 more wires). None of this is done for new values.</li>
@@ -733,7 +890,7 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <tr><td><code>WARMUP_TIME_MS</code></td><td>120000</td><td>Warm-up after start-up (ms): the sensors measure, but nothing is shown, printed or saved.</td></tr>
     <tr><td><code>OLED_ADDRESS</code></td><td>0x3D</td><td>0x3C if the A0 jumper on the back of the display is closed.</td></tr>
     <tr><td><code>OLED_ROTATION</code></td><td>3</td><td>0-3: each step turns the picture a quarter turn clockwise. 0 = upright with the display's pin header at the top. 3 = as in the case: seen from the front, the display is turned a quarter turn clockwise, its pin header on the right next to the light sensor. Checked in the case on 14 Nov 2026. If the text ever stands on its head, use 1.</td></tr>
-    <tr><td><code>DISPLAY_ON_TIME_MS</code></td><td>30000</td><td>How long the display stays on after the last button press and after the warm-up (ms).</td></tr>
+    <tr><td><code>DISPLAY_ON_TIME_MS</code></td><td>30000</td><td>How long the display stays on after the last button press and after the warm-up (ms), on a new monitor. The web page's settings choose 30&nbsp;s, 1&nbsp;min or 2&nbsp;min (<code>DISPLAY_TIMES_S</code> in <code>web.h</code>), and the choice is kept (<i>Saved settings</i> below). It must be one of those times, or the sketch doesn't compile.</td></tr>
     <tr><td><code>DISPLAY_FADE_IN_MS</code></td><td>500</td><td>How long the display takes to fade in when it goes on (ms). Fading out takes <code>FADE_TIME_MS</code>.</td></tr>
     <tr><td><code>SCREEN_SLIDE</code></td><td>true</td><td>A short press slides the other screen in sideways (about 0.2&nbsp;s). <code>false</code>: it is drawn like new values, with a line running across.</td></tr>
     <tr><td><code>DISPLAY_REDRAW_MS</code></td><td>1000</td><td>Shortest time between two redraws while new values come in (ms). A whole picture takes about 0.2&nbsp;s on the I&sup2;C bus, and the program waits meanwhile.</td></tr>
@@ -742,9 +899,11 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <tr><td><code>VOC_LEARNING_S</code>, <code>VOC_STATE_SAVE_S</code>, <code>VOC_STATE_MAX_AGE_S</code></td><td>10800 / 300 / 600</td><td>The VOC algorithm's state is saved every 300&nbsp;s once it has run for 3&nbsp;hours, and used after a restart if it is at most 600&nbsp;s old (<i>VOC index</i> below). The 3&nbsp;hours and 10 minutes are Sensirion's limits.</td></tr>
     <tr><td><code>VOC_CLOCK_WAIT_MS</code></td><td>60000</td><td>How long the VOC algorithm waits for the internet time after start-up (ms) to check the saved state's age. Without it, it starts learning anew.</td></tr>
     <tr><td><code>LONG_PRESS_MS</code></td><td>2000</td><td>How long the button must be held to switch sleep mode on or off (ms).</td></tr>
-    <tr><td><code>SLEEP_MESSAGE_MS</code></td><td>2500</td><td>How long the display confirms the new mode after a long press (ms).</td></tr>
+    <tr><td><code>SLEEP_MESSAGE_MS</code></td><td>2500</td><td>How long the display confirms a new sleep mode (ms), whether it came from the button, the web page, the schedule or the Serial Monitor; only when the display is on.</td></tr>
     <tr><td><code>BUTTON_PIN</code></td><td>2</td><td>Button GPIO (other leg to GND).</td></tr>
     <tr><td><code>LED_PIN</code></td><td>18</td><td>DIN of the 8&nbsp;mm LED (Figure 3).</td></tr>
+    <tr><td><code>SPEAKER_PIN</code></td><td>3</td><td>SIG of the speaker (J1-4).</td></tr>
+    <tr><td><code>SPEAKER_POWER_PIN</code></td><td>11</td><td>The transistor switch in the speaker's + wire (J1-6, section 3): high = the speaker has 5&nbsp;V. &minus;1 = no switch, the speaker's + goes straight to 5V.</td></tr>
     <tr><td><code>I2C_SDA_PIN</code> / <code>I2C_SCL_PIN</code></td><td>23 / 22</td><td>I&sup2;C pins.</td></tr>
     <tr><td><code>CO2_GOOD_BELOW</code>, <code>CO2_OK_BELOW</code>, <code>CO2_VENTILATE_BELOW</code></td><td>600 / 1000 / 1500</td><td>Limits for the rating shown at the top right and on the web page (badge and dashed lines in the graph): the steps of the Technoline WL 1030. The LED's colours have their own points (<code>CO2_COLOUR_AT</code>).</td></tr>
     <tr><td><code>VOC_GOOD_BELOW</code>, <code>VOC_OK_BELOW</code>, <code>VOC_VENTILATE_BELOW</code></td><td>150 / 250 / 400</td><td>The same for the VOC index: its rating in the display's bottom line and on the web page.</td></tr>
@@ -764,10 +923,21 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <tr><td><code>BRIGHTNESS_START</code></td><td>50</td><td>Level (%) of a new monitor until the light sensor's first reading, and the level <i>Auto</i> keeps if the light sensor is missing.</td></tr>
     <tr><td><code>BRIGHTNESS_SAVE_DELAY_MS</code></td><td>3000</td><td>A brightness set on the web page is saved this long after the last change (ms), so moving the slider doesn't write the flash again and again.</td></tr>
     <tr><td><code>FADE_TIME_MS</code></td><td>1000</td><td>How long every change of the light takes (ms): a new brightness, a new LED colour, the LED going on or off, the display going off (going on: <code>DISPLAY_FADE_IN_MS</code>). Longer = softer, 0 = no fading.</td></tr>
+    <tr><td><code>LED_FADE_EASE</code></td><td>2</td><td>Going on, the LED starts from true dark: below 0&nbsp;% it is also scaled down by how far its fade has got, to this power. Without it (0, as up to version 0.77) the LED lit at once at about a quarter of its dimmest step, while the display at its faintest (contrast 1 of 255) can hardly be seen, so in sleep mode the LED seemed to come on before the display. Higher = the LED later. Going off is not changed.</td></tr>
     <tr><td><code>BOARD_LED_TOO</code></td><td>false</td><td><code>true</code> = the board's own RGB LED (GPIO8) shows the colour as well. In the case it faces the floor, so leave it <code>false</code> there.</td></tr>
     <tr><td><code>LED_COLOURS</code></td><td>{0,255,0} / {100,255,0} / {255,60,0} / {255,0,0}</td><td>The four colours at full brightness, as {red, green, blue}: dark green, light green, orange, red. The green LED looks brighter than the red one, so light green has only a little red and orange only a little green. If light green looks too much like dark green, raise its first value; if orange looks too yellow, lower its middle value.</td></tr>
     <tr><td><code>CO2_COLOUR_AT</code></td><td>500 / 800 / 1250 / 1750</td><td>Where each of the four colours is pure (ppm): the middle of its step. In between the LED blends from one colour into the next; below the first it is dark green, above the last red. Move them with the CO<sub>2</sub> limits.</td></tr>
     <tr><td><code>VOC_COLOUR_AT</code></td><td>125 / 200 / 325 / 450</td><td>The same for the VOC index, used only with <code>LED_SHOWS_VOC = true</code>.</td></tr>
+    <tr><td><code>ALARM_CO2_PPM</code></td><td>1500 (<code>CO2_VENTILATE_BELOW</code>)</td><td>The speaker's alarm goes off when the CO<sub>2</sub> reaches this value (ppm), where the rating turns to Bad air. 0 = no alarm.</td></tr>
+    <tr><td><code>ALARM_REARM_PPM</code></td><td>1400 (<code>ALARM_CO2_PPM</code> &minus; 100)</td><td>The alarm is over once the CO<sub>2</sub> has fallen below this value; the next rise to <code>ALARM_CO2_PPM</code> beeps at once again. The gap keeps a value that wavers around 1500 from beeping again and again.</td></tr>
+    <tr><td><code>ALARM_REPEAT_MS</code></td><td>900000</td><td>While the CO<sub>2</sub> stays at or above <code>ALARM_REARM_PPM</code>, the alarm beeps again after this time (ms; 15&nbsp;min), unless the button has stopped the repeats.</td></tr>
+    <tr><td><code>ALARM_BEEPS</code></td><td>3</td><td>Beeps per alarm.</td></tr>
+    <tr><td><code>BEEP_HZ</code>, <code>BEEP_MS</code>, <code>BEEP_PAUSE_MS</code></td><td>2000 / 150 / 120</td><td>Pitch of every beep (Hz), its length and the pause between two beeps (ms). The small speaker is loudest around 2-4&nbsp;kHz.</td></tr>
+    <tr><td><code>BEEP_RAMP_MS</code></td><td>6</td><td>Each beep fades in and out over this time (ms), so it starts and ends without a click.</td></tr>
+    <tr><td><code>SPEAKER_POWER_ON_MS</code>, <code>SPEAKER_POWER_OFF_MS</code></td><td>100 / 2000</td><td>With the switch: the speaker gets its power this long before a row of beeps, so its amplifier has started, and keeps it this long after the last sound, so beeps close together (the slider's test beep) don't switch it every time (ms).</td></tr>
+    <tr><td><code>VOLUME_START</code></td><td>50</td><td>Volume (%) of a new monitor, until it is set on the web page.</td></tr>
+    <tr><td><code>VOLUME_RANGE_DB</code></td><td>36</td><td>How much quieter 1&nbsp;% is than 100&nbsp;% (dB). The slider is even to the ear: every 10&nbsp;% is about 3.6&nbsp;dB. 0&nbsp;% is silent.</td></tr>
+    <tr><td><code>SOUND_SAVE_DELAY_MS</code></td><td>3000</td><td>The volume and the mute switch are saved this long after the last change (ms), like the brightness.</td></tr>
     <tr><td><code>WIFI_HOSTNAME</code></td><td>co2-monitor</td><td>The name shown in your router's device list.</td></tr>
     <tr><td><code>USE_FIXED_IP</code></td><td>true</td><td><code>true</code> = the monitor always uses <code>FIXED_IP</code> (8.2). <code>false</code> = the router gives it an address (DHCP).</td></tr>
     <tr><td><code>FIXED_IP</code>, <code>ROUTER_IP</code>, <code>SUBNET_MASK</code></td><td>192.168.178.40 / 192.168.178.1 / 255.255.255.0</td><td>The monitor's address, the router's address (also asked for names, for example of the time servers) and the network mask. In another network all three must match it.</td></tr>
@@ -854,7 +1024,7 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <tr><td></td><td><code>VOC --</code></td><td>No index yet: the first comes about 45&nbsp;s after the algorithm starts, which is before the 120&nbsp;s warm-up ends, so normally only during the warm-up.</td></tr>
     <tr><td></td><td><code>VOC: SGP40 missing</code></td><td>The sensor was not found at the start (section 12).</td></tr>
     <tr><td>8&nbsp;mm LED</td><td>breathing from 250 on</td><td>Its colour follows CO<sub>2</sub> only (<code>LED_SHOWS_VOC = false</code>). While the index is 250 or more, and for a minute after, it slowly dims and brightens again, one breath every 3&nbsp;s.</td></tr>
-    <tr><td>Web page, VOC tile</td><td>number, rating badge, learning note</td><td>Updated every 5&nbsp;s. "Still learning the room's usual air, 2 h 57 min to go" after a fresh start (Figure 6).</td></tr>
+    <tr><td>Web page, VOC tile</td><td>number, rating badge, learning note</td><td>Updated every 5&nbsp;s. "Still learning the room's usual air, 2 h 57 min to go" after a fresh start (Figure 7).</td></tr>
     <tr><td>Web page, VOC graph</td><td>1-minute or 5-minute averages</td><td>Below the humidity graph. A lighter line (a darker one in dark mode) where the algorithm was still learning, with "still learning" above the graph and in the values under the mouse. Dashed lines at 150, 250 and 400 (only those inside the scale). Short peaks look lower here than live, and lower again in the 5-minute values. Empty before 14 Nov 2026.</td></tr>
     <tr><td>Serial line</td><td><code>VOC_index:98</code></td><td>The index at that CO<sub>2</sub> reading; 0 = no index yet.</td></tr>
     <tr><td><code>voc</code>, <code>status</code></td><td><code>VOC index: 98, GOOD (raw signal 28791)</code><br><code>VOC learning: 2 h 57 min to go, &hellip;</code></td><td>Index, rating and the raw signal; "LED: breathes&hellip;" while the LED breathes; then the learning state: the time left, or "done", with "carried on from a saved state" after a restart and "saved &hellip; s ago" for the last saved state.</td></tr>
@@ -903,7 +1073,7 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <li><b>Auto</b> (the default): the light sensor sets the level. At or below 1&nbsp;lux it is 0&nbsp;%, at or above 400&nbsp;lux 100&nbsp;%, and in between every tenfold of light adds the same step. The level glides to a new light within about 5&nbsp;s, so a passing shadow doesn't make the LED flicker.</li>
     <li><b>Fixed level</b>: moving the slider on the web page (8.3), or <code>brightness 0-100</code> in the Serial Monitor (7.6), switches Auto off and keeps that level whatever the light. The <i>Auto</i> switch on the page, or <code>brightness auto</code>, hands it back to the light sensor.</li>
     <li><b>Remembered:</b> Auto on or off and the level are stored in the settings memory (NVS), like sleep mode, 3&nbsp;s after the last change. After a restart the saved level is used until the light sensor's first reading, about 1&nbsp;s later.</li>
-    <li><b>Sleep mode</b> still switches the LED off (it fades out), whatever the brightness. Without the light sensor, Auto keeps the level it has.</li>
+    <li><b>Sleep mode</b> still keeps the LED dark while the display is off, whatever the brightness. While the display is on in sleep mode, the LED is on at the current brightness, so on Auto in a dark bedroom it comes on at its dimmest. Without the light sensor, Auto keeps the level it has.</li>
     <li>Every new level is reached by a 1&nbsp;s <b>fade</b>, not a jump (<i>Fading</i> below).</li>
   </ul>
   <table>
@@ -921,8 +1091,8 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
   <h3 id="fading">Fading</h3>
   <p>Like a smart bulb, the display and the LED never jump to a new setting: they <b>fade</b> to it over <code>FADE_TIME_MS</code> (1&nbsp;s).</p>
   <ul>
-    <li><b>What fades:</b> a new brightness (Auto, the slider, <code>brightness</code>), the LED's colour with each new CO<sub>2</sub> value or VOC index, the LED going off and on (sleep mode, the first value after the warm-up), and the display going on (button press, faster: 0.5&nbsp;s) and off (after 30&nbsp;s, or after the sleep mode message). Only "starting&hellip;" right after a restart appears at once, and a switch between the two screens is instant.</li>
-    <li><b>Even to the eye:</b> the brightness fades through the same % steps as the level, so each part of a fade looks like the same change. Going off, a light fades on below 0&nbsp;% until it is dark; then the LED gets black and the display is switched off. Going on is the same backwards, with the new picture already drawn.</li>
+    <li><b>What fades:</b> a new brightness (Auto, the slider, <code>brightness</code>), the LED's colour with each new CO<sub>2</sub> value or VOC index, the LED going off and on (sleep mode, the first value after the warm-up, the display going on or off in sleep mode: 0.5&nbsp;s on like the display, 1&nbsp;s off), and the display going on (button press, faster: 0.5&nbsp;s) and off (after the display time). Only "starting&hellip;" right after a restart appears at once, and a switch between the two screens is instant.</li>
+    <li><b>Even to the eye:</b> the brightness fades through the same % steps as the level, so each part of a fade looks like the same change. Going off, a light fades on below 0&nbsp;% until it is dark; then the LED gets black and the display is switched off. Going on is the same backwards, with the new picture already drawn. The LED going on starts from true dark (<code>LED_FADE_EASE</code>), so in sleep mode it comes on with the display, not before it.</li>
     <li><b>A new change during a fade</b> starts from where the light is at that moment, so it never jumps. When you move the slider on the web page, the display and the LED follow about a second behind.</li>
     <li><b>Breathing:</b> while the VOC index is high the LED breathes (see <i>VOC index</i> above). A breath runs through the same % steps as a fade, 40 steps down and back up, along a gentle curve that starts and ends at full level, so it begins and ends without a jump.</li>
     <li><b>Smooth although the LED is dimmed so far (dithering):</b> the LED has 256 steps per colour, but it is so bright that it only uses the lowest 25 of them, at 35&nbsp;% brightness only 1-3. Up to version 0.45 a breath there went from 3 to 2 to 1 and back in three visible jumps, and yellow turned greener at the bottom because its green part rounded to a different step. Now, while the LED breathes or fades, it gets a new value every 3&nbsp;ms (<code>LED_FRAME_MS</code>) and flicks between the two nearest steps in the mix that gives the level in between: 2.3 = 2, 3, 2, 2, 3, 2, &hellip; The eye only sees the average, so the light glides and the colours stay true (temporal dithering; the FastLED library does the same). Up to version 0.69 a light that stayed the same showed the nearest step, and at 0&nbsp;% brightness that changed its colour: at 1148&nbsp;ppm the orange-yellow is red 0.86 and green 0.41 of one step, which round to 1 and 0, pure red. The LED was red for 4&nbsp;s and showed its true colour only during the 1&nbsp;s fade after each reading. Now a still light is dithered too, in eighths of a step (<code>LED_STILL_DITHER_STEPS</code>), so its patterns stay too fast to see. <code>LED_DITHER = false</code> brings the steps back.</li>
@@ -932,23 +1102,24 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
 
   <div style="break-inside: avoid">
   <h3 id="sleepmode">Sleep mode</h3>
-  <p>For the night. Sleep mode switches the <b>LED off</b> and puts a <b>small moon</b> in the top line of the display (Figure 4). Everything else carries on: the sensors measure, the history records, and the web page works. Sleep mode is <b>not</b> the ESP32's deep sleep, which would stop all of that.</p>
+  <p>For the night. Sleep mode keeps the <b>LED dark while the display is off</b>, puts a <b>small moon</b> in the top line of the display (Figure 5) and keeps the <b>speaker silent</b>, the CO<sub>2</sub> alarm included. Everything else carries on: the sensors measure, the history records, and the web page works. Sleep mode is <b>not</b> the ESP32's deep sleep, which would stop all of that.</p>
   <table>
     <tr><th style="width:24%">Switch it with</th><th>How</th></tr>
-    <tr><td>The button</td><td><b>Hold it for 2&nbsp;s.</b> The display wakes as soon as you press, and after 2&nbsp;s it shows a big moon with "Sleep mode on - LED off" (or a sun with "off - LED on") for 2.5&nbsp;s. When switching on, the display then fades out at once; when switching off, it shows the main screen for the rest of the 30&nbsp;s. A short press still wakes the display, in sleep mode with the moon at the top, and switches the screens while it is on.</td></tr>
-    <tr><td>The web page</td><td>The <i>Sleep mode</i> switch at the top right (8.3). The display stays dark, so the bedroom does too; if it happens to be on, the moon appears or disappears.</td></tr>
+    <tr><td>The button</td><td><b>Hold it for 2&nbsp;s.</b> The display wakes as soon as you press, and after 2&nbsp;s it shows a big moon with "Sleep mode on" (or a sun with "Sleep mode off") for 2.5&nbsp;s. Then the main screen comes back, and the display and the LED stay on for the display time (30&nbsp;s, 1 or 2&nbsp;min, 8.3), counted from the long press, and fade out together. Up to version 0.77 the display faded out at once after switching on. A short press still wakes the display, in sleep mode with the moon at the top, and switches the screens while it is on.</td></tr>
+    <tr><td>Seeing the colour</td><td><b>Whenever the display is on in sleep mode, the LED is on with it</b>: after a short or a long press, and during the warm-up after a restart. It fades in with the display in 0.5&nbsp;s, from true dark, in its CO<sub>2</sub> colour at the current brightness. Every press keeps both on for another display time, then they fade out together and the LED stays dark again. Sleep mode itself stays on: the moon stays, the speaker stays silent and nothing changes on the web page.</td></tr>
+    <tr><td>The web page</td><td>The <i>Sleep</i> switch in the settings popup, behind the gear at the top right (8.3). While sleep mode is on, a <i>Sleep mode on</i> chip shows next to the gear. A dark display stays dark, so the bedroom does too, and the LED fades out or in. If the display is on, it shows the same big moon or sun for 2.5&nbsp;s and then the screen it had, and it keeps the time it had left: it goes off with the LED when the display time since the last press is up. The schedule and the Serial Monitor do the same.</td></tr>
     <tr><td>The Serial Monitor</td><td><code>sleep on</code> or <code>sleep off</code> (7.6). <code>status</code> shows the current mode.</td></tr>
   </table>
   <ul>
     <li><b>Remembered:</b> the mode is stored in the ESP32's settings memory (NVS), apart from the history. It survives a restart, a power cut and a firmware upload. <i>Erase All Flash</i> resets it to off.</li>
     <li><b>Lights that stay on:</b> the ESP32 board's red power LED and the green "on" LEDs of the SCD-41 and SHT45 are wired straight to the power supply. No software can switch them off. How to cover or disconnect them: <a href="#tape">section 11</a>.</li>
-    <li>After a restart in sleep mode the display still shows the warm-up and the first values, as always (about 2.5&nbsp;minutes), then stays dark.</li>
+    <li>After a restart in sleep mode the display still shows the warm-up and the first values, as always (about 2.5&nbsp;minutes), with the LED once there is a first value, then both go dark.</li>
   </ul>
   </div>
 
   <div>
   <h3 id="schedule">Sleep schedule</h3>
-  <p>Sleep mode can also switch itself on and off at set times, for example every working night from 22:30 to 07:00. The schedule is set <b>on the web page only</b>: tap the clock next to the <i>Sleep mode</i> switch, and a popup opens below it over the darkened page (8.3, Figure 8). It has an <i>On</i> switch, a start time (<i>Sleep from</i>), a wake time (<i>Wake at</i>), both in hours and minutes, and the days.</p>
+  <p>Sleep mode can also switch itself on and off at set times, for example every working night from 22:30 to 07:00. The schedule is set <b>on the web page only</b>: open the settings with the gear and tap the clock in the <i>Sleep mode</i> row; the schedule opens in the same popup (8.3, Figure 9). It has an <i>On</i> switch, a start time (<i>Sleep from</i>), a wake time (<i>Wake at</i>), both in hours and minutes, and the days.</p>
   <table>
     <tr><th style="width:24%">Topic</th><th>How it works</th></tr>
     <tr><td>Local time</td><td>The times are the local time where the monitor is, summer time included (<code>TIME_ZONE</code>, set for Germany). The change to and from summer time needs nothing from you. Avoid start and wake times between 02:00 and 03:00: on the night summer time begins, that hour doesn't exist.</td></tr>
@@ -958,8 +1129,43 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
     <tr><td>The display</td><td>The schedule never wakes the display, so the room stays dark. At the wake time the LED fades in; the display stays off until the button is pressed.</td></tr>
     <tr><td>Restart, power cut</td><td>The last start or wake time the schedule has acted on is saved. After a restart it catches up once: a monitor unplugged from 22:00 to 23:00 with the start at 22:30 goes into sleep mode when it is back. A press of the button is not undone by a restart. Without the internet time (a start without Wi-Fi) the schedule waits until the clock is set.</td></tr>
     <tr><td>Remembered</td><td>The schedule is stored in the settings memory (NVS) like sleep mode itself: it survives a restart, a power cut and a firmware upload. <i>Erase All Flash</i> resets it to off. <i>Off</i> keeps the times and the days for later.</td></tr>
-    <tr><td>Serial Monitor</td><td>At each start or wake time: <code>Sleep schedule: start time</code> (or <code>wake time</code>), then the usual <code>Sleep mode on: LED off</code>. Saving prints the new schedule, and <code>status</code> shows it with the local time (7.6). It can't be set from the Serial Monitor.</td></tr>
+    <tr><td>Serial Monitor</td><td>At each start or wake time: <code>Sleep schedule: start time</code> (or <code>wake time</code>), then the usual <code>Sleep mode on: LED only with the display, speaker silent</code>. Saving prints the new schedule, and <code>status</code> shows it with the local time (7.6). It can't be set from the Serial Monitor.</td></tr>
   </table>
+  </div>
+
+  <div>
+  <h3 id="sound">Sound and the CO<sub>2</sub> alarm</h3>
+  <p>The STEMMA Speaker on GPIO3 (section 3) beeps when the air gets bad. Its volume and a mute switch are in the settings popup on the web page (8.3, Figure 9).</p>
+  <table>
+    <tr><th style="width:24%">Topic</th><th>How it works</th></tr>
+    <tr><td>The alarm</td><td>When the CO<sub>2</sub> reaches <b>1500&nbsp;ppm</b> (where the rating turns to Bad air and the LED to red), the speaker gives <b>three short beeps</b> (2&nbsp;kHz, 0.15&nbsp;s each). While the CO<sub>2</sub> stays high it beeps again <b>every 15&nbsp;min</b>. Once the CO<sub>2</sub> is back <b>below 1400&nbsp;ppm</b> the alarm is over, and the next rise to 1500 beeps at once again. Nothing beeps during the 120&nbsp;s warm-up.</td></tr>
+    <tr><td>Stopping it</td><td>A <b>press on the button</b> during an alarm stops its repeats until the CO<sub>2</sub> is below 1400&nbsp;ppm (the press also wakes the display as usual). Opening a window does the same by itself.</td></tr>
+    <tr><td>Silent</td><td>The speaker makes no sound while <b>sleep mode</b> is on, while it is <b>muted</b> or at <b>0&nbsp;%</b>. Beeps that fall into such a time are left out, not played later: after waking up with the CO<sub>2</sub> still high, the next beep comes at the next 15-minute repeat.</td></tr>
+    <tr><td>Volume</td><td>The slider on the web page, 0-100&nbsp;%, even to the ear: every 10&nbsp;% is about 3.6&nbsp;dB, so 1&nbsp;% is 36&nbsp;dB quieter than 100&nbsp;% (<code>VOLUME_RANGE_DB</code>). <b>Letting go of the slider plays a test beep</b> at the new volume, unless sleep mode is on. Moving the slider switches mute off. The speaker board's own trim pot sets the loudest level; turned fully up, 100&nbsp;% is loud.</td></tr>
+    <tr><td>Power only around a sound</td><td>The amplifier on the speaker board hisses softly whenever it has power and picks up the Wi-Fi as faint ticks. The <b>transistor switch</b> on GPIO11 (section 3, Figure 4) gives it 5&nbsp;V only from 0.1&nbsp;s before a row of beeps until 2&nbsp;s after the last sound, so between beeps it is silent. Muted, in sleep mode, at 0&nbsp;% and while the ESP32 starts it gets no power at all. Without the switch, set <code>SPEAKER_POWER_PIN</code> to &minus;1.</td></tr>
+    <tr><td>How it makes the volume</td><td>The ESP32 has no audio output, so GPIO3 sends a square wave at the beep's pitch (PWM, 12-bit). The volume comes from the width of the pulses: a narrow pulse has less of the 2&nbsp;kHz tone in it than a square half on, half off, which is the loudest. The amplifier on the speaker board does the rest. A separate task plays the beeps, so the display and the sensors carry on meanwhile.</td></tr>
+    <tr><td>Remembered</td><td>The volume and the mute switch are saved in the settings memory (NVS) 3&nbsp;s after the last change. They survive a restart, a power cut and a firmware upload; <i>Erase All Flash</i> resets them to 50&nbsp;% and not muted.</td></tr>
+    <tr><td>Serial Monitor</td><td><code>sound</code> shows the volume and the alarm; <code>sound 0-100</code>, <code>sound mute</code>, <code>sound unmute</code>, <code>sound test</code> (one beep) and <code>sound alarm</code> (the alarm's three beeps) (7.6). The alarm prints <code>CO2 alarm: 1512 ppm</code> (with <i>(silent: muted or sleep mode)</i> when it can't sound) and <code>CO2 alarm over: 1398 ppm</code>.</td></tr>
+  </table>
+  <p class="muted">The alarm is a reminder to air the room, not a safety device. For carbon monoxide, smoke or gas use certified detectors.</p>
+
+  <h3 id="saved">Saved settings</h3>
+  <p>While the monitor runs, its settings are in the ESP32's <b>RAM</b>. A copy is kept in the <b>settings memory (NVS)</b>, a 20&nbsp;KB area of the flash apart from the history, and at every start the monitor reads them from there. The values at the top of the sketch (for example <code>BRIGHTNESS_START</code>, <code>VOLUME_START</code> or <code>DISPLAY_ON_TIME_MS</code>) are only the <b>defaults</b>: they are used for a setting that has never been saved.</p>
+  <table>
+    <tr><th style="width:30%">Setting</th><th>Written to the settings memory</th></tr>
+    <tr><td>Sleep mode</td><td>At once, and only when it changes (button, web page, Serial Monitor or schedule).</td></tr>
+    <tr><td>Sleep schedule</td><td>When <i>Save</i> is pressed. At each start and wake time also which moment it acted on.</td></tr>
+    <tr><td>Brightness and <i>Auto</i></td><td>3&nbsp;s after the last change, so moving the slider is one write.</td></tr>
+    <tr><td>Display time</td><td>At once, when another time is chosen.</td></tr>
+    <tr><td>Volume and <i>Mute</i></td><td>3&nbsp;s after the last change.</td></tr>
+    <tr><td>VOC learning state</td><td>Every 5&nbsp;min by itself (<i>VOC index</i> above). This is most of the writing.</td></tr>
+  </table>
+  <ul>
+    <li><b>Kept</b> through a power cut, <kbd>RESET</kbd> and a <b>firmware upload</b>: an upload rewrites the program, not the settings memory. They go back to the defaults only after an upload with <i>Erase All Flash Before Sketch Upload</i> set to <i>Enabled</i> (5.4), which erases the history as well.</li>
+    <li>A new default in the sketch doesn't change a setting that is already saved; change it on the web page instead. A setting that is new in a firmware (the display time in 0.77) starts with its default.</li>
+    <li><b>Wear:</b> the settings memory doesn't erase a 4&nbsp;KB block for every change. It adds a 32-byte entry to the block in use (126 fit in one) and erases a block only once it is full, taking turns over its 5 blocks. The VOC state fills about 7 blocks a day, so each block is erased about 1.4 times a day; with the 100,000 erases a block is rated for (7.4) that is well over 100 years. A setting changed by hand adds one entry, nothing next to that.</li>
+    <li>The page's <i>Theme</i> is kept by the browser, not by the monitor.</li>
+  </ul>
   </div>
 </section>
 
@@ -1017,7 +1223,7 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
       <text x="564" y="152" text-anchor="middle" font-size="10" fill="#57606a">in the same save, worked</text>
       <text x="564" y="166" text-anchor="middle" font-size="10" fill="#57606a">out from the saved minutes</text>
     </svg>
-    <figcaption>Figure 5: How a reading becomes history. Only the part in RAM, at most 10 minutes, is lost on a power cut.</figcaption>
+    <figcaption>Figure 6: How a reading becomes history. Only the part in RAM, at most 10 minutes, is lost on a power cut.</figcaption>
   </figure>
   <ol>
     <li>Every 5&nbsp;s the SCD-41 delivers a CO<sub>2</sub> value. Together with the latest temperature, humidity, air pressure and VOC index it is added to the average of the current minute, in RAM. Nothing is stored during the 120&nbsp;s warm-up after a start.</li>
@@ -1055,13 +1261,16 @@ constexpr char WIFI_PASSWORD[] = "my secret password";</pre>
   <p>Type a command in the Serial Monitor's input line and press <kbd>Enter</kbd>. The line-ending box next to it must not be set to "No Line Ending".</p>
   <table>
     <tr><th style="width:22%">Command</th><th>What it shows or does</th></tr>
-    <tr><td><code>status</code></td><td>Wi-Fi and the monitor's MAC address, which parts were found, the current values, the air pressure the SCD-41 corrects for, brightness, sleep mode, the sleep schedule, the local time, clock, flash use, minutes not saved yet, and the files of each level with their newest value.</td></tr>
+    <tr><td><code>status</code></td><td>Wi-Fi and the monitor's MAC address, which parts were found, the current values, the air pressure the SCD-41 corrects for, brightness, display time, sound, sleep mode, the sleep schedule, the local time, clock, flash use, minutes not saved yet, and the files of each level with their newest value.</td></tr>
     <tr><td><code>files</code></td><td>Every history file with its size and number of values.</td></tr>
     <tr><td><code>csv m1 1</code></td><td>The 1-minute values of the last day as CSV. <code>m5</code> = 5-minute; the number is how many days back (<code>csv m5 7</code> = the last week of 5-minute values).</td></tr>
     <tr><td><code>save</code></td><td>Saves the minutes waiting in RAM now, for example before you unplug the monitor.</td></tr>
-    <tr><td><code>sleep on</code>, <code>sleep off</code></td><td>Switches sleep mode on or off (section 6). The answer is <code>Sleep mode on: LED off</code> or <code>Sleep mode off: LED on</code>.</td></tr>
+    <tr><td><code>sleep on</code>, <code>sleep off</code></td><td>Switches sleep mode on or off (section 6). The answer is <code>Sleep mode on: LED only with the display, speaker silent</code> or <code>Sleep mode off: LED on</code>.</td></tr>
     <tr><td><code>brightness</code></td><td>Shows the brightness: the level, Auto or fixed, and what the display and the LED are set to at that level (at the end of a fade).</td></tr>
     <tr><td><code>brightness auto</code>, <code>brightness 40</code></td><td>Lets the light sensor set the brightness, or sets a fixed level, 0-100&nbsp;% (section 6, <i>Brightness</i>). The answer is the <code>brightness</code> line.</td></tr>
+    <tr><td><code>sound</code></td><td>Shows the sound settings: the volume, muted, silent in sleep mode or on, and the CO<sub>2</sub> alarm with its repeat time (and whether it is on now).</td></tr>
+    <tr><td><code>sound 40</code>, <code>sound mute</code>, <code>sound unmute</code></td><td>Sets the volume, 0-100&nbsp;% (a number also plays a test beep), or mutes and unmutes the speaker (section 6, <i>Sound and the CO<sub>2</sub> alarm</i>). Saved like a change on the web page.</td></tr>
+    <tr><td><code>sound test</code>, <code>sound alarm</code></td><td>One beep, or the alarm's three beeps, at the set volume. Nothing sounds while muted, at 0&nbsp;% or in sleep mode; the answer then says so.</td></tr>
     <tr><td><code>led</code></td><td>LED test: red, green and blue for 1&nbsp;s each on the 8&nbsp;mm LED, then the air quality colour again. If it stays dark or the colours come out wrong, see section 12.</td></tr>
     <tr><td><code>pressure</code>, <code>pressure 1013</code>, <code>pressure auto</code></td><td>Shows the air pressure the SCD-41 corrects for. With a number (700-1200&nbsp;hPa) it gets that fixed value instead of the BMP580's, for tests; <code>auto</code> goes back to the BMP580. A fixed value is gone after a restart, and while it is set no CO<sub>2</sub> value goes into the history.</td></tr>
     <tr><td><code>voc</code>, <code>voc reset</code></td><td>Shows the VOC index with its rating and the SGP40's raw signal, and whether the algorithm is still learning (and how long for) or when it last saved its state (section 6, <i>VOC index</i>), and "LED: breathes&hellip;" while the LED breathes. <code>voc reset</code> forgets what it has learned, deletes the saved state and learns the room again (3 hours).</td></tr>
@@ -1077,6 +1286,7 @@ VOC index: 101, GOOD (raw signal 28773)
 VOC learning: 2 h 57 min to go, then what it learned is saved every 5 min
 SCD-41 pressure: 983 hPa, from the BMP580
 Brightness: 9 % (auto, from the light sensor), display 8 of 255, LED 1.3 of 255
+Display: stays on 30 s after a press
 Sleep mode: off
 Sleep schedule: 22:30-07:00 (wakes the next day), on Mon Tue Wed Thu Fri
 Local time: 2026-10-28 18:21 CET
@@ -1137,25 +1347,25 @@ Not saved yet (in RAM): 2 minutes, next save in 505 s
 
   <figure>
     <img src="web_page.png" alt="The web page: CO2 and VOC index tiles, temperature, humidity and air pressure tiles, and the graphs of CO2, temperature, humidity and the VOC index, its learning hours in a paler line" style="display:block; width:100%; max-width:100mm; margin:0 auto; border:1px solid var(--line); border-radius:6px">
-    <figcaption>Figure 6: The top of the web page in light mode on 14 Nov 2026 at 15:01, a minute after the upload of version 0.41. Top row: CO<sub>2</sub> and the VOC index; second row: temperature, humidity and air pressure. Below: the graphs of the whole day, with the VOC index below humidity (the air pressure graph follows below it). The VOC line is pale from 11:21 to 14:20, while the algorithm was learning, and in full colour after that; the peaks from 14:12 on are the ones described in section 6 (<i>Typical situations</i>). The calendar, the time range and the download box follow further down the page.</figcaption>
+    <figcaption>Figure 7: The top of the web page in light mode on 14 Nov 2026 at 15:01, a minute after the upload of version 0.41. Top row: CO<sub>2</sub> and the VOC index; second row: temperature, humidity and air pressure. Below: the graphs of the whole day, with the VOC index below humidity (the air pressure graph follows below it). The VOC line is pale from 11:21 to 14:20, while the algorithm was learning, and in full colour after that; the peaks from 14:12 on are the ones described in section 6 (<i>Typical situations</i>). The calendar, the time range and the download box follow further down the page. Since version 0.75 the top right holds only a gear for the settings (Figure 9); the picture still shows the brightness, sleep mode and theme controls there.</figcaption>
   </figure>
 
   <h3>8.1 Opening the page</h3>
   <ul>
     <li>At the start the Serial Monitor shows <code>Wi-Fi connected, web page at http://192.168.178.40/</code>, and <code>status</code> shows it too. Type that address into the browser and save it as a bookmark, or on the phone's home screen.</li>
-    <li><b>On a phone</b> the page fits the narrow screen without sideways scrolling (Figure 7): the live values come two to a row, with CO<sub>2</sub>, the VOC index and the air pressure each across the whole width; the graphs use the full width, one below the other; the day, the time range and the calendar follow, then the download. The graphs show the values under your finger instead of under the mouse.</li>
+    <li><b>On a phone</b> the page fits the narrow screen without sideways scrolling (Figure 8): the live values come two to a row, with CO<sub>2</sub>, the VOC index and the air pressure each across the whole width; the graphs use the full width, one below the other; the day, the time range and the calendar follow, then the download. The graphs show the values under your finger instead of under the mouse.</li>
     <li>The phone or PC must be in the <b>same Wi-Fi</b>. A guest network usually can't reach devices in the home network.</li>
-    <li>There's no password. Anyone in your Wi-Fi can look at the values. The only things the page can change are sleep mode, its schedule and the brightness; the history and the settings can't be changed from it.</li>
+    <li>There's no password. Anyone in your Wi-Fi can look at the values. The only things the page can change are sleep mode, its schedule, the brightness and the sound; the history and the other settings can't be changed from it.</li>
   </ul>
 
   <figure>
     <img src="web_page_phone.png" alt="The web page on a phone in three parts: the live values, the graphs, and the day, calendar and download" style="display:block; width:100%; max-width:161mm; margin:0 auto">
-    <figcaption>Figure 7: The same page on a phone, 390 pixels wide, in light mode with a 24-hour clock, on 14 Nov 2026 a few minutes after the upload of version 0.43. The page is one long column, cut here into three parts side by side, at the same scale as Figure 6: left the top with the brightness, sleep mode and the live values; middle the graphs; right the day, the time range, the calendar and the download. The VOC index was 493 (BAD AIR), so the LED was breathing; CO<sub>2</sub> was GOOD.</figcaption>
+    <figcaption>Figure 8: The same page on a phone, 390 pixels wide, in light mode with a 24-hour clock, on 14 Nov 2026 a few minutes after the upload of version 0.43. The page is one long column, cut here into three parts side by side, at the same scale as Figure 7: left the top with the brightness, sleep mode and the live values; middle the graphs; right the day, the time range, the calendar and the download. The VOC index was 493 (BAD AIR), so the LED was breathing; CO<sub>2</sub> was GOOD. Since version 0.75 the brightness, sleep mode and theme controls are in the settings popup (Figure 9).</figcaption>
   </figure>
 
   <figure>
-    <img src="web_page_schedule.png" alt="The top of the web page on a phone with the sleep schedule open: the sleep mode switch and the clock with 22:30-07:00 in one box, below it over the darkened page the Sleep schedule popup with an On switch, wheels for the start and the wake time, the days Monday to Sunday, a summary line and the Save and Cancel buttons" style="display:block; width:100%; max-width:54mm; margin:0 auto; border:1px solid var(--line); border-radius:6px">
-    <figcaption>Figure 8: The <b>sleep schedule</b> on a phone, 390 pixels wide, in light mode, at the same scale as Figure 7 (made with the mockup, 8.7). The box below the brightness holds the <i>Sleep mode</i> switch and, after the line, a clock with the schedule's times; a tap on the clock opens the popup below it, with a small arrow pointing at the clock, while the rest of the page is darkened (the sleep box stays bright). Each number is a wheel: swipe it, turn the mouse wheel over it (one step per notch), use the arrow keys, or tap the number above or below. Blue days are the days on which sleep mode goes on. The line under them says in words what will happen. Since version 0.72 the switch shares its box with the clock; Figures 6 and 7 still show it alone. Since version 0.73 the clock has a small <i>z</i> and the times sit on a night-coloured background (8.3); the picture still shows the plain blue clock.</figcaption>
+    <img src="web_page_settings.png" alt="Three phone pictures of the top of the web page. Left: the chips Sleep mode on and Speaker muted next to the gear, above the live values. Middle: the Settings popup over the darkened page with Display and LED (sun, slider, 40 %, Auto switch), Sleep mode (moon, the clock 22:30-07:00, Sleep switch), Sound (speaker, slider, 60 %, Mute switch and a note about the alarm) and Theme (Auto, Light, Dark). Right: the Sleep schedule in the same popup, with a back link to Settings, an On switch, wheels for the start and the wake time, the days Monday to Sunday, a summary line and the Save and Cancel buttons" style="display:block; width:100%; max-width:161mm; margin:0 auto">
+    <figcaption>Figure 9: The <b>settings</b> on a phone, 390 pixels wide, in light mode, at the same scale as Figure 8 (made with the mockup, 8.7). <b>Left:</b> with sleep mode on and the speaker muted, two <b>chips</b> next to the gear say so; a tap on one opens the settings too. On a phone they wrap below the title with the gear; on a wider screen they sit in the title line. <b>Middle:</b> the gear opens the <b>settings popup</b> right below it, with a small arrow pointing at the gear, while the rest of the page is darkened. The three switches, <i>Auto</i>, <i>Sleep</i> and <i>Mute</i>, line up on the right. <b>Right:</b> a tap on the clock shows the <b>sleep schedule</b> in the same popup; <i>&lsaquo; Settings</i> goes back. Each number is a wheel: swipe it, turn the mouse wheel over it (one step per notch), use the arrow keys, or tap the number above or below. Blue days are the days on which sleep mode goes on. The line under them says in words what will happen. Not in the picture yet: since version 0.77 the <i>Display and LED</i> part has a second row under the slider, <i>Stays on after a press</i> with a blue chip that opens a small menu (8.3).</figcaption>
   </figure>
 
   <h3>8.2 Fixed address</h3>
@@ -1173,10 +1383,14 @@ Not saved yet (in RAM): 2 minutes, next save in 505 s
     <tr><td>Day and calendar</td><td>Below the graphs: the chosen day and time range on the right, the calendar on the left (on a phone the day box comes first). In the calendar, a dot under a day means values are stored for it. Future days can't be chosen. The arrows change the month.</td></tr>
     <tr><td>Time range</td><td>From and to, up to 24 hours. If "to" is earlier than "from", the range ends the next day. <i>Whole day</i> and <i>Night 22-08</i> set it with one click.</td></tr>
     <tr><td>Show</td><td>Switches the CO<sub>2</sub>, temperature, humidity, VOC index and air pressure graphs on and off. The browser remembers the choice.</td></tr>
-    <tr><td>Sleep mode</td><td>The switch at the top right, between the brightness and the theme buttons, in one box with the schedule's clock. Blue with the knob on the right = on: the monitor's LED is off and its display shows a moon (section 6). It follows the monitor, so a long press on the button shows up here within 5&nbsp;s. Greyed out while there is no connection.</td></tr>
-    <tr><td>Sleep schedule</td><td>The clock in the sleep mode box (Figure 8). Its icon is a <b>sleeping clock</b>, a clock with a small <i>z</i> at its top right. While the schedule is on, it shows the times, for example <i>22:30-07:00</i>, on a <b>night-coloured</b> (pale violet, dark violet in dark mode) background, so they read as sleep times and not as times the monitor is on; while it is off it shows <i>Schedule</i> without the colour; the mouse over it shows the whole schedule in words. A tap opens the <i>Sleep schedule</i> <b>popup</b> right below it, over the darkened page (on a phone almost as wide as the screen): the <i>On</i> switch, the <i>Sleep from</i> and <i>Wake at</i> wheels, the days Monday to Sunday (blue = on; a tap fades them on or off in 0.15&nbsp;s, like the switches), and a line saying what will happen. Nothing changes on the monitor until <b>Save</b>, which also closes the popup. <i>Cancel</i>, a tap on the dark part of the page, another tap on the clock or the <kbd>Esc</kbd> key close it without saving. Save is greyed out, with the reason in red, when the two times are the same or no day is picked while the schedule is on. How the monitor follows it: section 6, <i>Sleep schedule</i>.</td></tr>
-    <tr><td>Brightness</td><td>The sun with the slider, to the left of the sleep mode switch: the brightness of the monitor's display and LED together, 0-100&nbsp;% (section 6, <i>Brightness</i>). With <i>Auto</i> on (blue), the slider is grey and follows the light sensor. <b>Moving the slider overrides Auto:</b> the switch goes off, the display and the LED glide after it while you move it (about 1&nbsp;s behind), and the level stays until you switch <i>Auto</i> back on. Both survive a restart of the monitor. Greyed out while there is no connection.</td></tr>
-    <tr><td>Auto / Light / Dark</td><td>Auto follows the light or dark setting of the phone or PC. Light and Dark override it. The browser remembers the choice. (This is the page's own look, not the monitor's brightness.)</td></tr>
+    <tr><td>Settings (gear)</td><td>The gear at the top right opens the <b>settings popup</b> right below it, with a small arrow pointing at the gear, over the darkened page (Figure 9; on a phone almost as wide as the screen). It fades and drops in within 0.15&nbsp;s. It has four parts: <i>Display and LED</i>, <i>Sleep mode</i>, <i>Sound</i> and <i>Theme</i> (the rows below). The &times;, a tap on the dark part of the page, another tap on the gear or the <kbd>Esc</kbd> key close it. Changes take effect at once; only the schedule has a Save button.</td></tr>
+    <tr><td>Chips</td><td>Next to the gear, <i>Sleep mode on</i> (moon) while sleep mode is on and <i>Speaker muted</i> (crossed-out speaker) while the speaker is muted, so both can be seen without opening the settings. They pop in with the same 0.15&nbsp;s animation and disappear when the setting goes off; a tap on one opens the settings. They follow the monitor, so a long press on the button shows up within 5&nbsp;s.</td></tr>
+    <tr><td>Display and LED</td><td>The sun with the slider and <i>Auto</i>: the brightness of the monitor's display and LED together, 0-100&nbsp;% (section 6, <i>Brightness</i>). With <i>Auto</i> on (blue), the slider is grey and follows the light sensor. <b>Moving the slider overrides Auto:</b> the switch goes off, the display and the LED glide after it while you move it (about 1&nbsp;s behind), and the level stays until you switch <i>Auto</i> back on. Both survive a restart of the monitor. Greyed out while there is no connection.</td></tr>
+    <tr><td>Display time</td><td>The row under the brightness slider: a stopwatch, <i>Stays on after a press</i> and, at the right like the switches, a pale <b>blue chip</b> with the time, for example <i>30&nbsp;s</i>. A tap opens a small menu below it with <b>30 seconds</b>, <b>1 minute</b> and <b>2 minutes</b>; the chosen time is filled in blue, and the chip's arrow turns up while the menu is open. A tap on a time chooses it; a tap anywhere else or <kbd>Esc</kbd> closes the menu. From the keyboard, <kbd>Enter</kbd> or an arrow key opens it, the arrow keys move, <kbd>Enter</kbd> chooses. It sets how long the monitor's display stays on after a press of its button and after the warm-up; in sleep mode the LED that a press lights goes out with it (section 6). A choice is sent at once and saved on the monitor, so it survives a restart and an upload (<i>Saved settings</i> in section 6). A display that is on now goes off that long after its last press. Greyed out while there is no connection.</td></tr>
+    <tr><td>Sleep mode</td><td>The <i>Sleep</i> switch on the right of the <i>Sleep mode</i> row. Blue with the knob on the right = on: the monitor's LED is dark while its display is, its display shows a moon and the speaker is silent (section 6). If the display is on, it confirms the switch with a big moon or sun for 2.5&nbsp;s. It follows the monitor, so a long press on the button shows up here within 5&nbsp;s. Greyed out while there is no connection.</td></tr>
+    <tr><td>Sleep schedule</td><td>The clock button on the left of the <i>Sleep mode</i> row. Its icon is a <b>sleeping clock</b>, a clock with a small <i>z</i> at its top right. While the schedule is on, it shows the times, for example <i>22:30-07:00</i>, on a <b>night-coloured</b> (pale violet, dark violet in dark mode) background, so they read as sleep times and not as times the monitor is on; while it is off it shows <i>Schedule</i> without the colour; the mouse over it shows the whole schedule in words. A tap shows the <i>Sleep schedule</i> in the same popup (Figure 9, right): <i>&lsaquo; Settings</i> to go back, the <i>On</i> switch, the <i>Sleep from</i> and <i>Wake at</i> wheels, the days Monday to Sunday (blue = on; a tap fades them on or off in 0.15&nbsp;s, like the switches), and a line saying what will happen. Nothing changes on the monitor until <b>Save</b>, which goes back to the settings. <i>Cancel</i>, <i>&lsaquo; Settings</i> or the <kbd>Esc</kbd> key go back without saving; closing the popup drops the changes too. Save is greyed out, with the reason in red, when the two times are the same or no day is picked while the schedule is on. How the monitor follows it: section 6, <i>Sleep schedule</i>.</td></tr>
+    <tr><td>Sound</td><td>The speaker with the volume slider, 0-100&nbsp;%, and the <i>Mute</i> switch, styled like <i>Auto</i> (section 6, <i>Sound and the CO<sub>2</sub> alarm</i>). <b>Letting go of the slider plays a test beep</b> at the new volume; moving it switches mute off. Muted, the slider is grey and the speaker icon is crossed out. The line below says what the speaker does now: when it beeps (1500&nbsp;ppm, every 15&nbsp;min), <i>Muted: the monitor makes no sound</i>, or <i>Silent while sleep mode is on</i>. The mouse over the row tells how to stop the repeats. Both survive a restart. Greyed out while there is no connection.</td></tr>
+    <tr><td>Theme</td><td><i>Auto</i>, <i>Light</i> and <i>Dark</i> at the bottom of the settings. Auto follows the light or dark setting of the phone or PC. Light and Dark override it. The browser remembers the choice. (This is the page's own look, not the monitor's brightness.)</td></tr>
     <tr><td>Bottom line</td><td>Wi-Fi signal, room light from the light sensor, flash used by the history, and the time since the monitor started.</td></tr>
   </table>
 
@@ -1207,19 +1421,21 @@ Not saved yet (in RAM): 2 minutes, next save in 505 s
   <p>The page gets its data from these addresses, which also work in your own scripts. Times are UTC seconds since 1970.</p>
   <table>
     <tr><th style="width:40%">Address</th><th>Answer</th></tr>
-    <tr><td><code>/api/now</code></td><td>Live values, warm-up seconds, sleep mode, the sleep schedule (<code>schedule</code>, as in <code>/api/schedule</code> below), brightness (<code>brightness</code> in %, <code>autoBrightness</code> true or false), CO<sub>2</sub> limits, Wi-Fi signal and clock state (JSON). Besides CO<sub>2</sub>, temperature and humidity it has <code>pressure</code> (hPa), <code>light</code> (lux, in the page's bottom line), <code>voc</code> (the VOC index), <code>vocLearnLeft</code> (seconds until it has learned the room, 0 = done) and <code>vocLimits</code>; <code>null</code> = no value.</td></tr>
+    <tr><td><code>/api/now</code></td><td>Live values, warm-up seconds, sleep mode, the sleep schedule (<code>schedule</code>, as in <code>/api/schedule</code> below), brightness (<code>brightness</code> in %, <code>autoBrightness</code> true or false), the display time (<code>displayTime</code> in seconds), sound (<code>volume</code> in %, <code>mute</code> true or false, <code>alarmPpm</code> and <code>alarmRepeatMin</code>, the alarm's settings), CO<sub>2</sub> limits, Wi-Fi signal and clock state (JSON). Besides CO<sub>2</sub>, temperature and humidity it has <code>pressure</code> (hPa), <code>light</code> (lux, in the page's bottom line), <code>voc</code> (the VOC index), <code>vocLearnLeft</code> (seconds until it has learned the room, 0 = done) and <code>vocLimits</code>; <code>null</code> = no value.</td></tr>
     <tr><td><code>/api/info</code></td><td>History on or off, flash use, minutes not saved yet, and the oldest file and days kept for each level (JSON).</td></tr>
     <tr><td><code>/api/days?from=&hellip;&amp;to=&hellip;</code></td><td>The UTC days with values and their finest detail, for the calendar marks (JSON, at most 45 days).</td></tr>
     <tr><td><code>/api/data?res=1|5&amp;from=&hellip;&amp;to=&hellip;</code></td><td>The stored values as binary records, exactly as in the files (7.7). At most 2 days of 1-minute or 14 days of 5-minute values per request.</td></tr>
     <tr><td><code>/api/sleep?on=1|0</code> (POST only)</td><td>Switches sleep mode on (1) or off (0) and answers <code>{"sleep":true}</code> or <code>{"sleep":false}</code>. Example from PowerShell: <code>Invoke-RestMethod -Method Post "http://192.168.178.40/api/sleep?on=1"</code>.</td></tr>
     <tr><td><code>/api/schedule?on=1&amp;start=1350&amp;end=420&amp;days=31</code> (POST only)</td><td>Saves the sleep schedule: <code>on</code> 1 or 0; <code>start</code> and <code>end</code> in minutes after midnight, local time (1350 = 22:30, 420 = 07:00), 0-1439 and not the same; <code>days</code> = the days on which it starts, added up: Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64 (31 = Mon-Fri, 127 = every day). The answer is the saved schedule and sleep mode, for example <code>{"schedule":{"on":true,"start":1350,"end":420,"days":31},"sleep":false}</code>. Anything else gives error 400.</td></tr>
     <tr><td><code>/api/brightness?auto=1</code><br><code>/api/brightness?level=0-100</code> (POST only)</td><td><code>auto=1</code> lets the light sensor set the brightness, <code>level</code> sets a fixed level in whole % and switches Auto off. The answer is the brightness now in use, for example <code>{"auto":true,"brightness":25}</code>. Anything else gives error 400.</td></tr>
+    <tr><td><code>/api/display?time=30|60|120</code> (POST only)</td><td>Sets how long the display stays on after a press, in seconds: 30, 60 or 120, the choices of the page's list. The answer is the time now in use, for example <code>{"displayTime":60}</code>. Any other time gives error 400 and changes nothing.</td></tr>
+    <tr><td><code>/api/sound?volume=0-100</code><br><code>/api/sound?mute=1|0</code><br><code>/api/sound?test=1</code> (POST only)</td><td>Sets the volume in whole %, mutes (1) or unmutes (0) the speaker, and <code>test=1</code> plays one beep at the new volume; they can be combined, for example <code>volume=40&amp;mute=0&amp;test=1</code>. The answer is the sound settings now, for example <code>{"volume":40,"mute":false}</code>. Without any of them, or with a value out of range, error 400.</td></tr>
   </table>
 
   <h3>8.7 Mockup of the page</h3>
   <p><code>docs/web_page_mockup.html</code> shows how the monitor's page looks, <b>without a monitor</b>: one HTML file with made-up values. Open it in any browser, for example with a double-click, or online at <b><code>https://pleb666.github.io/Co2-Meter/web_page_mockup.html</code></b>. A small dashed box at the top says <i>Mockup, test values</i>.</p>
   <ul>
-    <li><b>Values:</b> 7 days of 1-minute values that follow a simple daily rhythm (CO<sub>2</sub> high at night, warmest at 16:00, a VOC peak at 19:00) with a little noise. The live values change a bit every 5&nbsp;s. Everything on the page can be tried: the graphs and the values box, the calendar, <i>Last 1-24 h</i> and the download. The sleep switch, the sleep schedule and the brightness only change the mockup.</li>
+    <li><b>Values:</b> 7 days of 1-minute values that follow a simple daily rhythm (CO<sub>2</sub> high at night, warmest at 16:00, a VOC peak at 19:00) with a little noise. The live values change a bit every 5&nbsp;s. Everything on the page can be tried: the graphs and the values box, the calendar, <i>Last 1-24 h</i> and the download. The settings (brightness, sleep mode, the sleep schedule and the sound) only change the mockup, and its test beep is silent.</li>
     <li><b>Made by</b> <code>make_web_page.ps1</code> from <code>index.html</code> and <code>web/mockup.js</code>, which answers the page's requests in the browser. So the mockup always matches the real page: run the script after a change, then commit and push.</li>
     <li><b>Online:</b> GitHub Pages is switched on for the repository (<i>Settings</i>, <i>Pages</i>: branch <code>main</code>, folder <code>/docs</code>), so the link above works for anyone who has it (the repository is public). A push shows up there after about a minute. The empty file <code>docs/.nojekyll</code> makes GitHub Pages serve the files as they are.</li>
   </ul>
@@ -1281,10 +1497,11 @@ CO2_ppm:614 Temperature_C:22.42 Humidity_pct:45.2 Pressure_hPa:1012.85 Light_lux
   <ol>
     <li>About 30&nbsp;s after the warm-up ends (2.5&nbsp;minutes after start-up) the display fades out. Serial output continues, so the sensors are still running.</li>
     <li>Press the button briefly. The display fades in within 0.5&nbsp;s with the <b>main screen</b> and current values.</li>
-    <li>Press briefly again. The <b>sensor screen</b> slides in from the right with all six values (Figure 4); compare them with <code>status</code>. The light value follows a hand held over the light sensor within a second or two. Press again: the main screen slides back in from the left.</li>
+    <li>Press briefly again. The <b>sensor screen</b> slides in from the right with all six values (Figure 5); compare them with <code>status</code>. The light value follows a hand held over the light sensor within a second or two. Press again: the main screen slides back in from the left.</li>
     <li>Switch to the sensor screen and press again after ~20&nbsp;s, twice in a row. Each press starts the 30&nbsp;s over. Then wait: the display fades out 30&nbsp;s after the last press.</li>
     <li>Press once: the display wakes with the main screen, even though the sensor screen was showing when it went off.</li>
     <li>Tap the button as quickly as you can a few times while the sensor screen is on. Every tap switches the screen, also one that falls into a redraw.</li>
+    <li>On the web page open the settings and choose <i>1 min</i> under <i>Stays on after a press</i>. The Serial Monitor shows <code>Display: stays on 60 s after a press</code>. Press the button once: the display fades out 1&nbsp;min later. Press RESET: after the warm-up the display stays on for 1&nbsp;min, and <code>status</code> shows 60&nbsp;s. Then choose the time you want to keep.</li>
   </ol>
 
   <h3>Step 5: Sensor plausibility</h3>
@@ -1327,7 +1544,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <li>Type <code>csv m5 1</code>. There is one line per finished 5 minutes, each the average of the 1-minute values in it.</li>
     <li><b>Power cut test:</b> unplug the monitor for about 20 minutes, then plug it back in. In <code>csv m1 1</code> the gap starts at the last save before unplugging (at most 10 minutes earlier) and ends at the restart. Nothing else is missing.</li>
     <li><b>Optional, no internet at start:</b> switch off the router, restart the monitor, wait a few minutes, then switch the router back on. <code>status</code> shows "Clock: not set yet" until the router is back. Once the clock is set, the minutes measured without it appear in <code>csv m1 1</code> with the correct times.</li>
-    <li><b>Optional, no Wi-Fi icon:</b> press the button so the display is on, then switch off the router's Wi-Fi (or unplug the router). The Serial Monitor shows "Wi-Fi lost, reconnecting", and about 10&nbsp;s later the small Wi-Fi fan with an x appears in the top line, next to "CO2 ppm" (Figure 4). Press briefly: it is on the sensor screen too, after "Sensors". Switch the Wi-Fi back on: the icon goes within a second of "Wi-Fi connected". In sleep mode it sits to the right of the moon.</li>
+    <li><b>Optional, no Wi-Fi icon:</b> press the button so the display is on, then switch off the router's Wi-Fi (or unplug the router). The Serial Monitor shows "Wi-Fi lost, reconnecting", and about 10&nbsp;s later the small Wi-Fi fan with an x appears in the top line, next to "CO2 ppm" (Figure 5). Press briefly: it is on the sensor screen too, after "Sensors". Switch the Wi-Fi back on: the icon goes within a second of "Wi-Fi connected". In sleep mode it sits to the right of the moon.</li>
   </ol>
 
   <h3>Step 9: Web page</h3>
@@ -1337,25 +1554,25 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <li>Press <i>3 h</i> above the graphs: they show the last 3 hours, and a minute later the range has moved on by a minute. Press <i>Night 22-08</i>: the range ends the next morning. Switch off two of the values under <i>Show</i>, and only one graph is left.</li>
     <li>Switch all five values on again and scroll down slowly from the top of the page, on a phone and on a PC. As soon as the graphs appear, the time labels (24-hour clock, evenly spaced) stand at the bottom of the screen with a thin line above them, over the graphs. When the end of the air pressure graph comes up to them, the line goes away and they scroll on with the page.</li>
     <li>Download the last 7 days with <i>Best available detail</i> and open the file in Excel. There is one row per minute, already split into columns.</li>
-    <li>Switch your phone or PC between light and dark mode. With <i>Auto</i> the page follows.</li>
+    <li>Switch your phone or PC between light and dark mode. With <i>Auto</i> (the theme in the settings popup) the page follows.</li>
   </ol>
 
   <h3>Step 10: Sleep mode</h3>
   <ol>
-    <li>Hold the button. The display fades in; after 2&nbsp;s it shows the big moon with "Sleep mode on - LED off", and the LED fades out within 1&nbsp;s. Let go. After 2.5&nbsp;s the display fades out.</li>
-    <li>Press the button briefly. The values fade in with a small moon at the top, and the display fades out again after 30&nbsp;s. The LED stays off.</li>
-    <li>Open the web page: the <i>Sleep mode</i> switch is on. Switch it off. The LED fades in to the CO<sub>2</sub> colour within about 1&nbsp;s, and the Serial Monitor shows <code>Sleep mode off: LED on</code>.</li>
-    <li>Switch it on again on the page, then press RESET on the board. After the restart the Serial Monitor shows <code>Sleep mode on: LED off</code>, and the LED stays off after the warm-up. <code>csv m1 1</code> still gets a line every minute: sleep mode doesn't stop the recording.</li>
+    <li>Hold the button. The display fades in; after 2&nbsp;s it shows the big moon with "Sleep mode on", and the LED stays on. Let go. After 2.5&nbsp;s the main screen with the small moon comes back, and 30&nbsp;s after the long press the display and the LED fade out together.</li>
+    <li>Press the button briefly. The values fade in with a small moon at the top, and the LED fades in with them in its CO<sub>2</sub> colour. Press again within the 30&nbsp;s: the screen switches and both stay on. 30&nbsp;s after the last press the display and the LED fade out together. Then press and, while both are on, hold the button for 2&nbsp;s to switch sleep mode off (the LED stays on), and hold it again to switch sleep mode back on (the LED stays on with the display). In a dark room, with the display off, press briefly once more and watch both: the values and the LED should appear together, not the LED first.</li>
+    <li>Open the web page: the <i>Sleep mode on</i> chip is next to the gear, and in the settings the <i>Sleep</i> switch is on. Switch it off: the chip goes away. The LED fades in to the CO<sub>2</sub> colour within about 1&nbsp;s, and the Serial Monitor shows <code>Sleep mode off: LED on</code>. Press the button so the display is on, and switch sleep mode on on the page: the display shows the big moon for 2.5&nbsp;s, then the values again, and 30&nbsp;s after the press it goes off with the LED.</li>
+    <li>Switch it on again on the page, then press RESET on the board. After the restart the Serial Monitor shows <code>Sleep mode on: LED only with the display</code>, and the LED goes dark with the display after the warm-up. Type <code>sound test</code>: no beep, and the answer says why. <code>csv m1 1</code> still gets a line every minute: sleep mode doesn't stop the recording.</li>
   </ol>
   <p class="muted">Tested on the board on 31 Oct 2026: web switch, <code>/api/sleep</code>, the Serial commands and the restart behaved as above.</p>
   <p><b>Sleep schedule</b> (section 6):</p>
   <ol start="5">
     <li>Type <code>status</code>. <i>Local time</i> is the time on your clock, with CET in winter or CEST in summer.</li>
-    <li>On the web page tap the clock next to <i>Sleep mode</i>. Switch <i>On</i> on, set <i>Sleep from</i> 2 minutes from now and <i>Wake at</i> 3 minutes after that (for example 18:02 and 18:05), make today's day blue and press <i>Save</i>. The popup closes, the clock shows <i>18:02-18:05</i>, and the Serial Monitor prints the new schedule.</li>
-    <li>At the start time the LED fades out, the Serial Monitor shows <code>Sleep schedule: start time</code> and <code>Sleep mode on: LED off</code>, and within 5&nbsp;s the page's switch is on. The display stays dark. At the wake time it all goes back.</li>
+    <li>On the web page open the settings with the gear and tap the clock in the <i>Sleep mode</i> row. Switch <i>On</i> on, set <i>Sleep from</i> 2 minutes from now and <i>Wake at</i> 3 minutes after that (for example 18:02 and 18:05), make today's day blue and press <i>Save</i>. The popup goes back to the settings, the clock shows <i>18:02-18:05</i>, and the Serial Monitor prints the new schedule.</li>
+    <li>At the start time the LED fades out (with the display off), the Serial Monitor shows <code>Sleep schedule: start time</code> and <code>Sleep mode on: LED only with the display, speaker silent</code>, and within 5&nbsp;s the page's switch is on and the <i>Sleep mode on</i> chip appears. The display stays dark. At the wake time it all goes back.</li>
     <li>Save a schedule whose period has already begun (start 1 minute ago, wake in 5 minutes): sleep mode goes on at once. Hold the button to switch it off: it stays off, also when the wake time passes.</li>
     <li>Set a period that is running again and press RESET while the LED is off: after the restart it stays off. Then set your real night times, or switch the schedule off.</li>
-    <li>On a phone: the popup hangs right below the clock, the wheels move with a swipe and the days fit inside it. A tap on the dark part closes it without saving. Same times for both wheels: Save is greyed out and the line under the days says why.</li>
+    <li>On a phone: the popup hangs right below the gear, the wheels move with a swipe and the days fit inside it. A tap on the dark part closes it without saving. Same times for both wheels: Save is greyed out and the line under the days says why.</li>
   </ol>
   <p class="muted">Uploaded on 1 Dec 2026 at 22:50, right after a 10-minute save: <code>/api/now</code> has <code>schedule</code>, the new page is served, the history is intact, and <code>status</code> showed <code>Local time: 2026-12-01 22:51 CET</code> at 21:51 UTC (step 5). Steps 6-10 are not done yet; the page was tried on the mockup (8.7).</p>
 
@@ -1363,7 +1580,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
   <ol>
     <li>Type <code>brightness</code>. It says "auto, from the light sensor" with a level that suits the room (section 6, <i>Brightness</i>).</li>
     <li>Wake the display and cover the light sensor's window with a finger. Within about 5&nbsp;s the display and the LED dim to their lowest; take the finger away and they come back. <code>brightness</code> shows 0&nbsp;% while it is covered (in a dark room it is 0&nbsp;% anyway).</li>
-    <li>On the web page, move the brightness slider. The <i>Auto</i> switch goes off, and the display and the LED follow the slider, gliding about a second behind it. Covering the sensor now changes nothing.</li>
+    <li>On the web page, open the settings and move the brightness slider. The <i>Auto</i> switch goes off, and the display and the LED follow the slider, gliding about a second behind it. Covering the sensor now changes nothing.</li>
     <li>Wake the display and type <code>brightness 0</code>, then <code>brightness 100</code>. Each time the display and the LED fade to the new level in about 1&nbsp;s, without a jump at the start or the end.</li>
     <li>Wait 3&nbsp;s, then press RESET. After the restart the page still shows the slider's level with <i>Auto</i> off. Switch <i>Auto</i> on: the level jumps back to the one for the room light, and the display and the LED fade there.</li>
   </ol>
@@ -1377,6 +1594,19 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <li>Unplug the monitor for more than 10 minutes. After the restart the Serial Monitor says the saved state is too old, and the learning starts again.</li>
     <li>On the web page, the VOC graph and the <code>voc_index</code> column of a download have values from the upload of version 0.40 on. The first 3 hours after a fresh start are drawn in the lighter shade, and <code>voc_learning</code> is 1 for them.</li>
   </ol>
+
+  <h3>Step 13: Sound</h3>
+  <ol>
+    <li>Type <code>sound</code>. It says <code>Sound: volume 50 %, on; alarm from 1500 ppm, every 15 min</code> on a new monitor.</li>
+    <li>Type <code>sound test</code>: one short beep. <code>sound alarm</code>: three. If nothing sounds, check the wiring (section 3) and the trim pot on the speaker board (section 12).</li>
+    <li>With the switch (section 3): a multimeter between the speaker's + and &minus; shows 0&nbsp;V while it is silent. <code>sound test</code> (not muted, not in sleep mode): it shows nearly the 5V pin's voltage, the beep sounds, and 2&nbsp;s later it is back at 0&nbsp;V. With your ear at the speaker between beeps: no hiss.</li>
+    <li>On the web page open the settings, drag the volume slider to 10&nbsp;% and let go: a quiet beep. At 100&nbsp;%: a loud one. Every step of 10&nbsp;% should sound about equally louder.</li>
+    <li>Switch <i>Mute</i> on: the <i>Speaker muted</i> chip appears next to the gear, the slider turns grey, and <code>sound test</code> stays silent. Moving the slider switches mute off again.</li>
+    <li>Switch sleep mode on: the note under the slider says <i>Silent while sleep mode is on</i>, and the slider's test beep stays silent.</li>
+    <li>The alarm: breathe on the SCD-41 through a side slot for a while, or test it in a closed small room, until the CO<sub>2</sub> passes 1500&nbsp;ppm. Three beeps, and <code>CO2 alarm: &hellip; ppm</code> on the Serial Monitor. Press the button: <code>CO2 alarm: repeats stopped by the button</code>. Air the room: below 1400&nbsp;ppm <code>CO2 alarm over</code>.</li>
+    <li>Set the volume, wait 3&nbsp;s and press RESET: the page shows the same volume and mute after the restart.</li>
+  </ol>
+  <p class="muted">Uploaded on 6 Dec 2026 at 22:20, right after a 10-minute save. Tested over Wi-Fi: <code>/api/now</code> has <code>volume</code> 50, <code>mute</code> false, <code>alarmPpm</code> 1500 and <code>alarmRepeatMin</code> 15; <code>/api/sound</code> set 30&nbsp;% and mute and <code>/api/now</code> showed both; no argument and <code>volume=101</code> gave error 400; the new page is served. Set back to 50&nbsp;%, not muted. The beeps themselves were not heard yet (steps 1-7 are still to do); the page was tried on the mockup (8.7).</p>
 </section>
 
 <!-- ============================================================ 10 -->
@@ -1522,8 +1752,8 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
   <table>
     <tr><th style="width:24%">LED</th><th style="width:30%">Wiring</th><th>How to get it dark</th></tr>
     <tr><td>Waveshare ESP32-C6, red</td><td>Power LED with a 2&nbsp;k&Omega; resistor on the 3.3&nbsp;V rail; no jumper.</td><td>Tape over it; no sensor is near it, so any tape is fine there. In the case it faces the floor. For good: unsolder its resistor (check on the board which one it is).</td></tr>
-    <tr><td>SCD-41, green "on"</td><td>D1 with R1 (10&nbsp;k&Omega;) through jumper SJ3, front side.</td><td><b>Best:</b> cut the thin trace between the two pads of SJ3 (2 in Figure 9) with a craft knife. A blob of solder across the pads undoes it. Or tape, within the green area.</td></tr>
-    <tr><td>SHT45, green "on"</td><td>D1 with R1 (10&nbsp;k&Omega;); no jumper on this board.</td><td>Tape, as small as possible (Figure 9). For good: unsolder R1 (0603 size, next to the LED).</td></tr>
+    <tr><td>SCD-41, green "on"</td><td>D1 with R1 (10&nbsp;k&Omega;) through jumper SJ3, front side.</td><td><b>Best:</b> cut the thin trace between the two pads of SJ3 (2 in Figure 10) with a craft knife. A blob of solder across the pads undoes it. Or tape, within the green area.</td></tr>
+    <tr><td>SHT45, green "on"</td><td>D1 with R1 (10&nbsp;k&Omega;); no jumper on this board.</td><td>Tape, as small as possible (Figure 10). For good: unsolder R1 (0603 size, next to the LED).</td></tr>
   </table>
 
   <figure>
@@ -1616,7 +1846,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       <rect x="470" y="298" width="20" height="13" fill="#57606a" stroke="#1f2328" stroke-dasharray="3 2"/>
       <text x="496" y="309" font-size="12" fill="#1f2328">Enough tape for the LED</text>
     </svg>
-    <figcaption>Figure 9: Where electrical tape may go, to scale from Adafruit's board files (top view, pin header at the bottom, "on" LED top left). (1) Green power LED. (2) SCD-41: jumper SJ3, cut it to switch the LED off for good; SHT45: resistor R1, the only way to switch its LED off for good. (3) The sensor: on the SCD-41 the top of the metal cap with its white membrane, on the SHT45 the tiny chip with its 0.6&nbsp;mm opening and the U-shaped slot cut around it. (4) Plug openings: don't fold tape over the board edge here. The dashed line ends the green area 1.5&nbsp;mm before the sensor: 6&nbsp;mm from the left edge on the SCD-41, 8.5&nbsp;mm on the SHT45. Check against your own boards; the LEDs sit at 1-3&nbsp;mm (SCD-41) and 2.5-4.5&nbsp;mm (SHT45) from the left edge.</figcaption>
+    <figcaption>Figure 10: Where electrical tape may go, to scale from Adafruit's board files (top view, pin header at the bottom, "on" LED top left). (1) Green power LED. (2) SCD-41: jumper SJ3, cut it to switch the LED off for good; SHT45: resistor R1, the only way to switch its LED off for good. (3) The sensor: on the SCD-41 the top of the metal cap with its white membrane, on the SHT45 the tiny chip with its 0.6&nbsp;mm opening and the U-shaped slot cut around it. (4) Plug openings: don't fold tape over the board edge here. The dashed line ends the green area 1.5&nbsp;mm before the sensor: 6&nbsp;mm from the left edge on the SCD-41, 8.5&nbsp;mm on the SHT45. Check against your own boards; the LEDs sit at 1-3&nbsp;mm (SCD-41) and 2.5-4.5&nbsp;mm (SHT45) from the left edge.</figcaption>
   </figure>
 
   <ul>
@@ -1656,7 +1886,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
   <ul>
     <li><b>Panel button (Berrybase 10130, ordered):</b> one pole, normally open, two solder lugs, M7 &times; 0.75 thread with a nut and washer. One lug goes to GPIO2, the other to GND. No resistor is needed: the code enables the ESP32's internal pull-up (<code>INPUT_PULLUP</code>). Released = HIGH, pressed = LOW. The code debounces it (30&nbsp;ms).</li>
     <li><b>8&nbsp;mm LED (Berrybase PL9823-F8, here):</b> diffused, addressable like the board's WS2812B: one data wire, no resistors. Rated 4.5-6&nbsp;V, so VDD goes straight to the 5V pin (Figure 3). Its colour order is red-green-blue (the WS2812B's is green-red-blue) and its timing is slower: a 1 is 1.36&nbsp;&micro;s high, a 0 only 0.35&nbsp;&micro;s. So the firmware doesn't use <code>rgbLedWrite()</code> for it but sends the 24 bits itself with the ESP32's RMT peripheral. Berrybase gives only a drawing (leg order and lengths, no sizes): test it before it goes into the case.</li>
-    <li><b>STEMMA Speaker (Adafruit 3885, here):</b> a small class-D amplifier (PAM8302) with a 1&nbsp;W 8&nbsp;&Omega; speaker and a volume trim pot. It is always on (a few mA when silent) and has no LED. Its input is a <b>3-pin JST PH</b> socket, not STEMMA QT, so it needs the JST PH cable (to buy). The ESP32-C6 has no DAC, so tones go out as PWM on GPIO3.</li>
+    <li><b>STEMMA Speaker (Adafruit 3885, here):</b> a small class-D amplifier (PAM8302) with a 1&nbsp;W 8&nbsp;&Omega; speaker and a volume trim pot. It can't be switched off on its board (its shutdown pin is wired to its supply): while it has power it draws a few mA and hisses softly, so a transistor switch in its + wire gives it power only around a beep (section 3). It has no LED. Its input is a <b>3-pin JST PH</b> socket, not STEMMA QT, so it needs the JST PH cable (section 2). The ESP32-C6 has no DAC, so tones go out as PWM on GPIO3, and the volume is set by the pulse width (section 6, <i>Sound and the CO<sub>2</sub> alarm</i>). The trim pot sets the loudest level; the web page's slider works below it. The white ring on the front of the speaker is a foam gasket: leave it on, the case leaves 0.5&nbsp;mm for it under the lid.</li>
   </ul>
 
   <h3>STEMMA QT cables</h3>
@@ -1702,7 +1932,9 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <tr><td>Scanner: a sensor is found but says "start failed", "no answer" or "read failed"</td><td>It answers its address but not its commands. Push both plugs of its cable in all the way, or try another cable. The scanner starts the sensor again in the next scan. A BMP580 that always fails to start may be another chip on 0x46 or 0x47: unplug the boards one by one to find it.</td></tr>
     <tr><td>Scanner: "start failed or self-test FAILED" for the SGP40</td><td>Reset the ESP32 to run the test again. If it fails every time while the other sensors work, the sensor is faulty.</td></tr>
     <tr><td>Display found but stays dark</td><td>It timed out &rarr; press the button. Check <code>OLED_ADDRESS</code> (0x3C vs 0x3D, see scanner output).</td></tr>
-    <tr><td>LED stays off although CO<sub>2</sub> values come in</td><td>Sleep mode is on, perhaps from the sleep schedule: the display shows a moon at the top, <code>status</code> says "Sleep mode: on". Hold the button for 2&nbsp;s, or use the switch on the web page. If <code>led</code> leaves it dark too, check the wiring (Figure 3): DIN on GPIO18, VDD on 5V, the longest leg on GND.</td></tr>
+    <tr><td>No beep from the speaker</td><td><code>sound</code> says why if the firmware holds it back: muted, volume 0&nbsp;% or sleep mode (also the <i>Speaker muted</i> or <i>Sleep mode on</i> chip on the web page). Otherwise check the wiring: SIG on GPIO3 (J1-4), + on the switch's Q1, &minus; on GND (J1-2), following the board's labels, not the cable colours (section 3). With the switch, the speaker's + should read nearly 5&nbsp;V during <code>sound test</code>; if it stays at 0&nbsp;V, check the GPIO11 wire and the transistors' legs (2N types mostly E-B-C, BC types and the P2N2222A C-B-E). Turn the trim pot on the speaker board up. "Speaker: PWM start failed" at the start means GPIO3 could not be set up.</td></tr>
+    <tr><td>The speaker hisses, clicks or hums between beeps</td><td>With the switch (section 3) the speaker has no power between beeps, so it can't make a sound then; only for 2&nbsp;s after a beep may it hiss softly. If it hisses all the time, Q1 doesn't switch off: check R4 and Q1's legs, and that <code>SPEAKER_POWER_PIN</code> is 11. Without the switch the soft hiss is the amplifier itself, and Wi-Fi ticks come in through the 5&nbsp;V and GND wires: keep them short and next to each other.</td></tr>
+    <tr><td>LED stays off although CO<sub>2</sub> values come in</td><td>Sleep mode is on, perhaps from the sleep schedule: the display shows a moon at the top, <code>status</code> says "Sleep mode: on". Hold the button for 2&nbsp;s, or use the <i>Sleep</i> switch in the web page's settings. If <code>led</code> leaves it dark too, check the wiring (Figure 3): DIN on GPIO18, VDD on 5V, the longest leg on GND.</td></tr>
     <tr><td>LED flickers or shows wrong colours</td><td>The LED doesn't read the 3.3&nbsp;V data reliably at 5&nbsp;V. Put a 1N4148 diode in its 5V wire, band toward the LED (section 3, <i>Wiring the 8&nbsp;mm LED</i>).</td></tr>
     <tr><td>Display and LED don't follow the room light</td><td>Auto is off: the web page's <i>Auto</i> switch is grey, <code>brightness</code> says "fixed". Switch Auto on, or type <code>brightness auto</code>. If it says "auto, but no light sensor", the VEML7700 wasn't found at the start: check its plugs and press RESET.</td></tr>
     <tr><td>Display or LED too dim or too bright on Auto</td><td>Change the ranges: <code>OLED_BRIGHTNESS_MIN</code>/<code>MAX</code> and <code>LED_BRIGHTNESS_MIN</code>/<code>MAX</code> for the dimmest and brightest, <code>LUX_DARK</code>/<code>LUX_BRIGHT</code> for the light at which they are reached (section 6, <i>Brightness</i>). For one evening, the slider on the web page is enough.</td></tr>
@@ -1711,7 +1943,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <tr><td>The sleep schedule doesn't switch</td><td>The clock on the web page says <i>Schedule</i> instead of times: the schedule is off. The day isn't blue: the days are the evenings on which sleep mode goes on (section 6). The clock isn't set yet: <code>status</code> says "Clock: not set yet". A press in between is kept until the next start or wake time, by design.</td></tr>
     <tr><td>The sleep schedule switches an hour early or late</td><td><code>TIME_ZONE</code> doesn't match where the monitor is. <code>status</code> shows the <i>Local time</i> the monitor uses; it should be the time on your clock.</td></tr>
     <tr><td>Holding the button doesn't switch sleep mode</td><td>Hold it for a full 2&nbsp;s, until the big moon or sun appears. A shorter press only wakes the display or switches the screen.</td></tr>
-    <tr><td>Red LED on the ESP32 and green LEDs on the sensors stay on in sleep mode</td><td>They are power LEDs on the supply, not under software control. Cover them or disconnect them (section 11, Figure 9).</td></tr>
+    <tr><td>Red LED on the ESP32 and green LEDs on the sensors stay on in sleep mode</td><td>They are power LEDs on the supply, not under software control. Cover them or disconnect them (section 11, Figure 10).</td></tr>
     <tr><td>New values sweep across the display from right to left</td><td>Normal: the whole picture goes over I&sup2;C in about 0.2&nbsp;s, and the display shows each line as it arrives (section 6, <i>The button and the two screens</i>). A screen change by the button slides in instead.</td></tr>
     <tr><td>After a short press the screen is shifted sideways, or a strip of the old screen stays</td><td>The slide (<code>SCREEN_SLIDE</code>) went wrong. Press again or wait for the next value; if it stays, set <code>SCREEN_SLIDE</code> to <code>false</code> and upload again.</td></tr>
     <tr><td>Display text lies on its side or is upside down</td><td>Change <code>OLED_ROTATION</code> in the sketch (0-3, each step a quarter turn clockwise). 3 is for the case, 0 for the display held with its pin header at the top.</td></tr>
@@ -1765,17 +1997,17 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       <img src="case_v5_iso.png" alt="The closed v5 case from the front and the sensor-chamber side" style="display:block; width:100%">
       <img src="case_v5_front.png" alt="The front of the v5 case" style="display:block; width:100%">
     </div>
-    <figcaption>Figure 10: The closed case (pictures of the 3D model). Left: from the front and the sensor-chamber side. Behind the side slots are the SCD-41 (blue) and the SHT45 (green); the lid has the speaker grille and 4 screws. Right: the front, with the display window, the light sensor's narrow window beside it, the panel button with its nut and the LED below it.</figcaption>
+    <figcaption>Figure 11: The closed case (pictures of the 3D model). Left: from the front and the sensor-chamber side. Behind the side slots are the SCD-41 (blue) and the SHT45 (green); the lid has the speaker grille and 4 screws. Right: the front, with the display window, the light sensor's narrow window beside it, the panel button with its nut and the LED below it.</figcaption>
   </figure>
 
   <figure>
     <img src="case_v5_top.png" alt="Top view of the v5 case with the lid and speaker removed" style="display:block; width:100%; max-width:130mm; margin:0 auto">
-    <figcaption>Figure 11: Top view with the lid and speaker removed: back (USB) on the left, front on the right, sensor chamber at the bottom. Middle: the ESP32 upside down on its 4 posts, with jumper plugs on the pins it uses (grey). Top: the SGP40 (pink) and the BMP580 (purple) behind their double wall. Right: the display (dark blue) behind the front wall, the light sensor (yellow) on its wall beside it, and the button (red). Bottom: SCD-41 (blue) and SHT45 (green). Red: the STEMMA QT cables.</figcaption>
+    <figcaption>Figure 12: Top view with the lid and speaker removed: back (USB) on the left, front on the right, sensor chamber at the bottom. Middle: the ESP32 upside down on its 4 posts, with jumper plugs on the pins it uses (grey). Top: the SGP40 (pink) and the BMP580 (purple) behind their double wall. Right: the display (dark blue) behind the front wall, the light sensor (yellow) on its wall beside it, and the button (red). Bottom: SCD-41 (blue) and SHT45 (green). Red: the STEMMA QT cables.</figcaption>
   </figure>
 
   <figure>
     <img src="case_v5_back_open.png" alt="The v5 case from the back and the compartment side with the lid removed" style="display:block; width:100%; max-width:120mm; margin:0 auto">
-    <figcaption>Figure 12: From the back and the SGP40/BMP580 side, lid and speaker removed. Through the side slots: the BMP580 (purple) and the SGP40 (pink). Inside: the double wall between the ESP32 and the compartment, the light sensor (yellow), and the display's back with the plug and cable in its top socket. In the back wall: the USB opening, the ESP32's 4 vents above it and each sensor bay's 4 vents.</figcaption>
+    <figcaption>Figure 13: From the back and the SGP40/BMP580 side, lid and speaker removed. Through the side slots: the BMP580 (purple) and the SGP40 (pink). Inside: the double wall between the ESP32 and the compartment, the light sensor (yellow), and the display's back with the plug and cable in its top socket. In the back wall: the USB opening, the ESP32's 4 vents above it and each sensor bay's 4 vents.</figcaption>
   </figure>
 
   <figure>
@@ -1783,7 +2015,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       <img src="case_v5_back.png" alt="The back of the v5 case" style="display:block; width:100%">
       <img src="case_v5_cut.png" alt="Cut across the v5 case" style="display:block; width:100%">
     </div>
-    <figcaption>Figure 13: Left: the back, seen from outside (compartment side on the left): the USB-C opening, the ESP32's 4 vent slots above it and each sensor bay's 2 &times; 2 slots. Right: cut across the case 30&nbsp;mm from the back wall, seen from the front: the sensor chamber with the SCD-41, its double wall, the ESP32 upside down with its jumper plugs, the second double wall and the SGP40; the speaker under the lid.</figcaption>
+    <figcaption>Figure 14: Left: the back, seen from outside (compartment side on the left): the USB-C opening, the ESP32's 4 vent slots above it and each sensor bay's 2 &times; 2 slots. Right: cut across the case 30&nbsp;mm from the back wall, seen from the front: the sensor chamber with the SCD-41, its double wall, the ESP32 upside down with its jumper plugs, the second double wall and the SGP40; the speaker under the lid.</figcaption>
   </figure>
 
   <figure>
@@ -1791,7 +2023,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       <img src="case_v5_display.png" alt="The display's mount, cut lengthways" style="display:block; width:100%">
       <img src="case_v5_veml.png" alt="The light sensor on its wall" style="display:block; width:100%">
     </div>
-    <figcaption>Figure 14: Left: the display's mount, cut lengthways through its two screws and seen from the compartment side (front wall on the left). The board stands in the floor groove with its glass in the recess. Two M2.5 &times; 4 screws from behind go through its holes into small spacers on the front wall, and the lip behind the board runs between the screw heads. In the middle are the light sensor's two screw heads on the bay side of its wall. Red: the cable up to the display's top socket and the light sensor's cable along the floor. Right: the light sensor from the button side (that side cut away). It is screwed to its wall with the nuts on the board, and its sensor sits at the front edge, behind its window. Both sockets have a plug: the top one from the BMP580, the bottom one on to the SHT45 through a hole at the foot of the wall.</figcaption>
+    <figcaption>Figure 15: Left: the display's mount, cut lengthways through its two screws and seen from the compartment side (front wall on the left). The board stands in the floor groove with its glass in the recess. Two M2.5 &times; 4 screws from behind go through its holes into small spacers on the front wall, and the lip behind the board runs between the screw heads. In the middle are the light sensor's two screw heads on the bay side of its wall. Red: the cable up to the display's top socket and the light sensor's cable along the floor. Right: the light sensor from the button side (that side cut away). It is screwed to its wall with the nuts on the board, and its sensor sits at the front edge, behind its window. Both sockets have a plug: the top one from the BMP580, the bottom one on to the SHT45 through a hole at the foot of the wall.</figcaption>
   </figure>
 
   <h3>Printed parts</h3>
@@ -1803,39 +2035,38 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
   <p class="muted">Both parts print without supports. The only exceptions are short bridges over open holes: the slot tops (4&nbsp;mm), the light-sensor window (3.1&nbsp;mm), the USB opening (11.0&nbsp;mm), the button and LED holes, and the top of the display window, a 29.9&nbsp;mm bridge in the 1&nbsp;mm skin in front of the glass (the front-wall test piece printed it). The feet are bought stick-on rubber feet, so the floor lies flat on the build plate.</p>
 
   <h3>Parts for the case</h3>
-  <p>The status is the same as in section 2 (13 Nov 2026).</p>
   <table>
-    <tr><th>Part</th><th>For</th><th>Notes</th><th>Status</th></tr>
-    <tr><td><b>Waveshare ESP32-C6-DEV-KIT-N16</b>, with headers (Berrybase WS-30547, &euro;9.90)</td><td>the ESP32 in the case</td><td>Same pin rows as the prototype's DevKitC-1 (section 3). 55 &times; 25.4&nbsp;mm with 4 corner holes &#8960;2.</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>1.5" 128&times;128 grayscale OLED</b> (4741)</td><td>the display</td><td>SSD1327 controller, I&sup2;C 0x3D, two STEMMA QT sockets in parallel.</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>SCD-41</b> and <b>SHT45</b></td><td>CO<sub>2</sub>, temperature and humidity</td><td>the boards from the prototype</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>BMP580</b> (6411)</td><td>air pressure for the SCD-41's pressure compensation</td><td>STEMMA QT, I&sup2;C 0x46 or 0x47; Adafruit BMP5xx library</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>VEML7700 right angle</b> (5378)</td><td>ambient light; dims display and LED at night</td><td>STEMMA QT, I&sup2;C 0x10, sees light along the board</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>SGP40</b> (4829)</td><td>air quality (VOC index 0-500)</td><td>STEMMA QT, I&sup2;C 0x59. Uses the humidity and temperature of the SHT45.</td><td><span class="st have">have</span></td></tr>
-    <tr><td>Adafruit <b>STEMMA Speaker</b> (3885)</td><td>alarm beeps</td><td>class-D amplifier, 3-5&nbsp;V, 3-pin JST PH input</td><td><span class="st have">have</span></td></tr>
-    <tr><td><b>Panel button</b>, Berrybase 10130 (red)</td><td>wake and sleep</td><td>M7 &times; 0.75, 27.5&nbsp;mm long, nut and washer included, solder lugs</td><td><span class="st ord">ordered</span></td></tr>
-    <tr><td><b>8&nbsp;mm addressable LED</b>, Berrybase PL9823-F8 (diffused)</td><td>CO<sub>2</sub> colour on the front</td><td>WS2812-style: one data wire, no resistors. Rated 4.5-6&nbsp;V, VDD straight to 5&nbsp;V (section 3). Colour order red-green-blue.</td><td><span class="st have">have</span></td></tr>
-    <tr><td>STEMMA QT cables, plug to plug: 3 &times; 50&nbsp;mm, 1 &times; 100&nbsp;mm, 1 &times; 200&nbsp;mm</td><td>50: SGP40-BMP580, BMP580-light sensor, SHT45-SCD-41; 100: light sensor-SHT45; 200: SCD-41-display</td><td>A 150&nbsp;mm cable would just reach the display too.</td><td><span class="st have">have</span> 2 &times; 50<br><span class="st ord">ordered</span> 100, 200<br><span class="st buy">to buy</span> third 50</td></tr>
-    <tr><td>STEMMA QT cable with female sockets, 150&nbsp;mm (Adafruit 4397)</td><td>ESP32 pins to the first sensor</td><td>a 200&nbsp;mm one reaches too, with 5&nbsp;cm to fold away</td><td><span class="st ord">ordered</span></td></tr>
-    <tr><td>Female-female jumper wires, about 6, 10-20&nbsp;cm</td><td>button (2) and LED (3) wires</td><td>cut in half and solder the cut end to the part; heat-shrink over each joint</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>JST PH 3-pin cable with female sockets (Adafruit 3894)</td><td>speaker to the ESP32 pins</td><td>-</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>4 stick-on rubber feet, &#8960;10-13 &times; 3-4&nbsp;mm</td><td>under the base</td><td>for example 3M Bumpon SJ5012 (&#8960;12.7 &times; 3.5&nbsp;mm). At least 3&nbsp;mm tall, so air reaches the floor vents. Their middles go 7.5&nbsp;mm in from the outer edges.</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>4 &times; M3 &times; 10 countersunk, hex socket (DIN 7991 or ISO 10642, head &#8960;6)</td><td>lid</td><td>self-tapping into the bosses; the heads sit flush in the lid's countersinks, 2&nbsp;mm hex key. M3 &times; 8 to 12 fit. The M4 &times; 10 DIN 7991 at hand don't: their &#8960;8 heads would cut through the lid's edge, 4&nbsp;mm from each hole, and the printed bosses are made for M3.</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>8 &times; M2.5 &times; 5 countersunk, slotted (DIN 963, head &#8960;4.7)</td><td>SCD-41, SHT45, BMP580, SGP40, 2 each</td><td>cut their own thread in the posts, about 2.3&nbsp;mm of it; turned from outside through the slots</td><td><span class="st have">have</span></td></tr>
-    <tr><td>2 &times; M2.5 &times; 6 hex socket and 2 M2.5 nuts (5&nbsp;mm across flats)</td><td>light sensor</td><td>heads on the bay side of its wall, nuts on the board. The M2.5 &times; 5 countersunk screws are too short here: wall and board take 3.2&nbsp;mm and leave 0.8&nbsp;mm for the 2&nbsp;mm nut.</td><td><span class="st buy">to buy</span> screws<br><span class="st have">have</span> nuts</td></tr>
-    <tr><td>2 &times; M2.5 &times; 4 hex socket</td><td>display</td><td>from behind into the spacers on the front wall</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>4 &times; M2 &times; 5 countersunk, slotted (DIN 963, head &#8960;3.8)</td><td>ESP32</td><td>the cone sits in the board's &#8960;2.0 hole, so the head stands 0.9&nbsp;mm out and the screw goes about 2.5&nbsp;mm into the post. At the two corners next to pin 16 (3V3 and GND) the head's top edge just reaches the pin header's plastic (see <i>Still open</i>).</td><td><span class="st have">have</span></td></tr>
-    <tr><td>4 &times; M2 &times; 6</td><td>speaker, under the lid</td><td>-</td><td><span class="st buy">to buy</span></td></tr>
-    <tr><td>Precision screwdriver, flat blade 2-2.5&nbsp;mm wide</td><td>side-slot screws and the ESP32's screws (slotted heads)</td><td>the shaft must be thin (about &#8960;2.3&nbsp;mm) to reach through the 4&nbsp;mm slots</td><td><span class="st buy">to get</span></td></tr>
-    <tr><td>2&nbsp;mm hex L-key, short arm 15-18&nbsp;mm, and a 5&nbsp;mm spanner or flat pliers</td><td>display and light-sensor screws, from inside</td><td>the key's long arm points up out of the open case; the spanner holds the light sensor's nuts</td><td><span class="st buy">to get</span></td></tr>
-    <tr><td>Dust mesh</td><td>behind the sensor bays' side slots</td><td>keeps dust out, lets gases through; type and thickness still open</td><td><span class="st buy">to buy</span></td></tr>
+    <tr><th>Part</th><th>For</th><th>Notes</th></tr>
+    <tr><td><b>Waveshare ESP32-C6-DEV-KIT-N16</b>, with headers (Berrybase WS-30547, &euro;9.90)</td><td>the ESP32 in the case</td><td>Same pin rows as the prototype's DevKitC-1 (section 3). 55 &times; 25.4&nbsp;mm with 4 corner holes &#8960;2.</td></tr>
+    <tr><td>Adafruit <b>1.5" 128&times;128 grayscale OLED</b> (4741)</td><td>the display</td><td>SSD1327 controller, I&sup2;C 0x3D, two STEMMA QT sockets in parallel.</td></tr>
+    <tr><td>Adafruit <b>SCD-41</b> and <b>SHT45</b></td><td>CO<sub>2</sub>, temperature and humidity</td><td>the boards from the prototype</td></tr>
+    <tr><td>Adafruit <b>BMP580</b> (6411)</td><td>air pressure for the SCD-41's pressure compensation</td><td>STEMMA QT, I&sup2;C 0x46 or 0x47; Adafruit BMP5xx library</td></tr>
+    <tr><td>Adafruit <b>VEML7700 right angle</b> (5378)</td><td>ambient light; dims display and LED at night</td><td>STEMMA QT, I&sup2;C 0x10, sees light along the board</td></tr>
+    <tr><td>Adafruit <b>SGP40</b> (4829)</td><td>air quality (VOC index 0-500)</td><td>STEMMA QT, I&sup2;C 0x59. Uses the humidity and temperature of the SHT45.</td></tr>
+    <tr><td>Adafruit <b>STEMMA Speaker</b> (3885)</td><td>alarm beeps</td><td>class-D amplifier, 3-5&nbsp;V, 3-pin JST PH input</td></tr>
+    <tr><td>Speaker switch: 2N2907A (PNP), 2N2222A (NPN), resistors 2 &times, 1&nbsp,k&Omega,, 2 &times, 10&nbsp,k&Omega,</td><td>speaker power only around a beep</td><td>soldered into the speaker's + wire on the bench (section 3); the case has no place made for it</td></tr>
+    <tr><td><b>Panel button</b>, Berrybase 10130 (red)</td><td>wake and sleep</td><td>M7 &times; 0.75, 27.5&nbsp;mm long, nut and washer included, solder lugs</td></tr>
+    <tr><td><b>8&nbsp;mm addressable LED</b>, Berrybase PL9823-F8 (diffused)</td><td>CO<sub>2</sub> colour on the front</td><td>WS2812-style: one data wire, no resistors. Rated 4.5-6&nbsp;V, VDD straight to 5&nbsp;V (section 3). Colour order red-green-blue.</td></tr>
+    <tr><td>STEMMA QT cables, plug to plug: 3 &times; 50&nbsp;mm, 1 &times; 100&nbsp;mm, 1 &times; 200&nbsp;mm</td><td>50: SGP40-BMP580, BMP580-light sensor, SHT45-SCD-41; 100: light sensor-SHT45; 200: SCD-41-display</td><td>A 150&nbsp;mm cable would just reach the display too.</td></tr>
+    <tr><td>STEMMA QT cable with female sockets, 150&nbsp;mm (Adafruit 4397)</td><td>ESP32 pins to the first sensor</td><td>a 200&nbsp;mm one reaches too, with 5&nbsp;cm to fold away</td></tr>
+    <tr><td>Female-female jumper wires, about 7, 10-20&nbsp;cm</td><td>button (2), LED (3) and speaker switch (1) wires</td><td>cut in half and solder the cut end to the part; heat-shrink over each joint</td></tr>
+    <tr><td>JST PH 3-pin cable with female sockets (Adafruit 3894)</td><td>speaker to the ESP32 pins</td><td>-</td></tr>
+    <tr><td>4 stick-on rubber feet, &#8960;10-13 &times; 3-4&nbsp;mm</td><td>under the base</td><td>for example 3M Bumpon SJ5012 (&#8960;12.7 &times; 3.5&nbsp;mm). At least 3&nbsp;mm tall, so air reaches the floor vents. Their middles go 7.5&nbsp;mm in from the outer edges.</td></tr>
+    <tr><td>4 &times; M3 &times; 10 countersunk, hex socket (DIN 7991 or ISO 10642, head &#8960;6)</td><td>lid</td><td>self-tapping into the bosses; the heads sit flush in the lid's countersinks, 2&nbsp;mm hex key. M3 &times; 8 to 12 fit. The M4 &times; 10 DIN 7991 at hand don't: their &#8960;8 heads would cut through the lid's edge, 4&nbsp;mm from each hole, and the printed bosses are made for M3.</td></tr>
+    <tr><td>8 &times; M2.5 &times; 5 countersunk, slotted (DIN 963, head &#8960;4.7)</td><td>SCD-41, SHT45, BMP580, SGP40, 2 each</td><td>cut their own thread in the posts, about 2.3&nbsp;mm of it; turned from outside through the slots</td></tr>
+    <tr><td>2 &times; M2.5 &times; 6 hex socket and 2 M2.5 nuts (5&nbsp;mm across flats)</td><td>light sensor</td><td>heads on the bay side of its wall, nuts on the board. The M2.5 &times; 5 countersunk screws are too short here: wall and board take 3.2&nbsp;mm and leave 0.8&nbsp;mm for the 2&nbsp;mm nut.</td></tr>
+    <tr><td>2 &times; M2.5 &times; 4 hex socket</td><td>display</td><td>from behind into the spacers on the front wall</td></tr>
+    <tr><td>4 &times; M2 &times; 5 countersunk, slotted (DIN 963, head &#8960;3.8)</td><td>ESP32</td><td>the cone sits in the board's &#8960;2.0 hole, so the head stands 0.9&nbsp;mm out and the screw goes about 2.5&nbsp;mm into the post. At the two corners next to pin 16 (3V3 and GND) the head's top edge just reaches the pin header's plastic (see <i>Still open</i>).</td></tr>
+    <tr><td>4 &times; M2 &times; 6</td><td>speaker, under the lid</td><td>-</td></tr>
+    <tr><td>Precision screwdriver, flat blade 2-2.5&nbsp;mm wide</td><td>side-slot screws and the ESP32's screws (slotted heads)</td><td>the shaft must be thin (about &#8960;2.3&nbsp;mm) to reach through the 4&nbsp;mm slots</td></tr>
+    <tr><td>2&nbsp;mm hex L-key, short arm 15-18&nbsp;mm, and a 5&nbsp;mm spanner or flat pliers</td><td>display and light-sensor screws, from inside</td><td>the key's long arm points up out of the open case; the spanner holds the light sensor's nuts</td></tr>
   </table>
 
   <h3>Cables and the I&sup2;C chain</h3>
   <p>The ESP32 has only one 3V3 pin, so all I&sup2;C parts hang on <b>one chain</b> of STEMMA QT cables (Figure 1). The ESP32's pins for it and for the button, LED and speaker are in section 3 (<i>Pins used in the case</i>).</p>
   <p style="text-align:center"><b>ESP32 &rarr; SGP40 &rarr; BMP580 &rarr; light sensor &rarr; (hole in the double wall) &rarr; SHT45 &rarr; SCD-41 &rarr; display</b></p>
   <ul>
-    <li><b>ESP32 to the first sensor:</b> the 150&nbsp;mm cable with female sockets on the four pins. It drops between the ESP32's edge and the double wall and goes through a hole at the foot of the wall's back end to the SGP40's back socket. The SGP40 needs a third 50&nbsp;mm cable to the BMP580 (to buy). Until it is there, the 150&nbsp;mm cable goes on to the BMP580's back socket instead, and nothing else changes. A 200&nbsp;mm cable reaches too, with 5&nbsp;cm more to fold away in the ESP32's bay (first print of the base, 22 Nov 2026).</li>
+    <li><b>ESP32 to the first sensor:</b> the 150&nbsp;mm cable with female sockets on the four pins. It drops between the ESP32's edge and the double wall and goes through a hole at the foot of the wall's back end to the SGP40's back socket. The SGP40 needs a third 50&nbsp;mm cable to the BMP580. Without it, the 150&nbsp;mm cable goes on to the BMP580's back socket instead, and nothing else changes. A 200&nbsp;mm cable reaches too, with 5&nbsp;cm more to fold away in the ESP32's bay (first print of the base, 22 Nov 2026).</li>
     <li><b>BMP580 to the light sensor</b> (50&nbsp;mm): under the button's lugs, past the end of the double wall and down into the light sensor's top socket.</li>
     <li><b>Light sensor to the SHT45</b> (100&nbsp;mm): from the bottom socket through a pointed hole at the foot of the light sensor's wall, along the floor and through the hole at the foot of the chamber's double wall, just behind the cross wall, into the SHT45's front socket.</li>
     <li><b>SHT45 to the SCD-41</b> (50&nbsp;mm): loops up towards the outer wall.</li>
@@ -1885,10 +2116,9 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <li><b>Backs and floors:</b> the back of each sensor bay has 2 columns of 2 slots; the fronts have none. Each sensor bay has 7 floor vents (on columns 2-8), from its outer wall to the backs of the boards.</li>
     <li><b>ESP32:</b> its bay has no side slots. It gets 6 floor vents under the board and 4 slots in the upper row of the back wall, above the USB port. The ESP32, its voltage regulator and the USB chip turn about 0.4-0.6&nbsp;W into heat; cool air comes in from below and the warm air leaves high at the back.</li>
   </ul>
-  <p><b>Dust mesh:</b> the slots let in a little dust, so a mesh sits behind the sensor bays' slots in a groove on the inside of the outer wall. It slides in from above, so with the lid off it can be pulled out whenever the screwdriver is needed.</p>
   <figure>
     <svg id="case-mount" viewBox="0 52 450 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sensor board screwed to a standoff, screwdriver through a side slot" style="max-width:120mm"></svg>
-    <figcaption>Figure 15: Cut across the sensor chamber through the SCD-41's back screw, seen from the front, to scale. Dashed: the path of the screwdriver during assembly, with the lid off and the dust mesh pulled out. The SGP40/BMP580 compartment is built the same way, mirrored.</figcaption>
+    <figcaption>Figure 16: Cut across the sensor chamber through the SCD-41's back screw, seen from the front, to scale. Dashed: the path of the screwdriver during assembly, with the lid off. The SGP40/BMP580 compartment is built the same way, mirrored.</figcaption>
   </figure>
 
   <h3>Display and light-sensor mounts</h3>
@@ -1903,9 +2133,8 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       <li><b>ESP32 screws at the antenna end:</b> each countersunk head is &#8960;3.8 at its top, 0.9&nbsp;mm above the board, and there it reaches the plastic of the pin header next to pin 16 of its row (3V3 and GND): about 0.05&nbsp;mm on paper, so it just touches. If one doesn't sit flat, leave that screw out; the other three hold the board.</li>
       <li><b>Display window:</b> on the front-wall test piece (22 Nov 2026) the gap between the pixels and the window measured 1.0&nbsp;mm on the left and 2.0&nbsp;mm on the right, where 1.5 was drawn on both sides. So the real pixels sit 0.5&nbsp;mm further left (towards the display's ears) than Adafruit's board file says. The window is now 0.5&nbsp;mm further left, which should leave 1.5&nbsp;mm on both sides. The glass edge on the right is then 1.0&nbsp;mm behind the wall. Top and bottom are not measured: the board file gives no height position for the pixels, so they are assumed centred. Check all four gaps on the full print.</li>
       <li><b>Light sensor and LED:</b> the LED's and the display's light can't reach the sensor directly, but in a dark room some of it comes back from the room into the window. Handle it in the firmware (read with the LED off), and print in black if you can: ivory lets a little light through the walls.</li>
-      <li><b>Dust mesh:</b> type and thickness (P5), which set its groove. The groove isn't modelled yet.</li>
       <li><b>Display screw holes:</b> on the front-wall test piece the two holes show on the front. Only 0.7&nbsp;mm of wall is left in front of each one, so the hole's end prints through, and an M2.5 &times; 4 ends just 0.1&nbsp;mm before the bottom of its hole. Two fixes, not chosen yet: holes 2.0&nbsp;mm deep (1.2&nbsp;mm of wall left) with a thin M2.5 washer under each M2.5 &times; 4 head (DIN 433, 5&nbsp;mm across, fits beside the rail lip as it is), which leaves 1.9&nbsp;mm of thread; or M2.5 &times; 3 screws in holes 1.5&nbsp;mm deep (1.7&nbsp;mm of wall, 1.4&nbsp;mm of thread). The model still has the 0.7&nbsp;mm wall.</li>
-      <li><b>Light sensor screws:</b> on the first print of the base (22 Nov 2026) the bottom nut couldn't be fitted because the screws at hand were too short; the top nut only just went on. Wall and board take 3.2&nbsp;mm and the nut 2&nbsp;mm, so the screws must be <b>M2.5 &times; 6</b> (still to buy), which leave 0.8&nbsp;mm past the nut. Change the top one too: it probably holds on very little thread now. Not longer than 6&nbsp;mm: the tip of a 6&nbsp;mm screw ends 0.1&nbsp;mm before the SGP40/BMP580 compartment's double wall. The bottom nut sits near the floor in a 2.9&nbsp;mm gap beside the board, so hold it with tweezers or thin pliers.</li>
+      <li><b>Light sensor screws:</b> on the first print of the base (22 Nov 2026) the bottom nut couldn't be fitted because the screws at hand were too short; the top nut only just went on. Wall and board take 3.2&nbsp;mm and the nut 2&nbsp;mm, so the screws must be <b>M2.5 &times; 6</b>, which leave 0.8&nbsp;mm past the nut. Change the top one too: it probably holds on very little thread now. Not longer than 6&nbsp;mm: the tip of a 6&nbsp;mm screw ends 0.1&nbsp;mm before the SGP40/BMP580 compartment's double wall. The bottom nut sits near the floor in a 2.9&nbsp;mm gap beside the board, so hold it with tweezers or thin pliers.</li>
       <li><b>Cable holes</b> at the foot of both double walls: seal them after wiring, for example with a bit of foam or putty.</li>
     </ul>
   </div>
@@ -1939,7 +2168,6 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <tr><td class="c">P1</td><td>Panel button 10130 (v3: 10131, same size): usable thread length; cap diameter and height in front of the panel; depth behind the panel including the solder tags; nut across flats and thickness; washer outer diameter and thickness</td><td>product sheet: M7 &times; 0.75, thread 6.3 usable, knob 5.5 above it, collar &#8960;9.7, 15.7 behind the collar; nut 10.1 across corners &times; 1.7; washer &#8960;9.3 &times; 1.1</td><td>28 long, &#8960;9; thread &#8960;6.7; washer &#8960;9</td></tr>
     <tr><td class="c">P2</td><td>LED (PL9823-F8): body diameter, rim diameter at the base, height from the rim to the top of the dome</td><td>8; rim 8.9; 11 (Adafruit's 8&nbsp;mm LED)</td><td>9.5 from the back of the rim to the tip (front-wall test piece: drawn as 11, its tip sat flush with the front instead of 1.5 out); diameters fit</td></tr>
     <tr><td class="c">P4</td><td>2&nbsp;mm hex screwdriver: blade diameter, blade length from the tip to the handle, handle diameter</td><td>blade 2.3</td><td></td></tr>
-    <tr><td class="c">P5</td><td>Dust mesh: material and thickness</td><td>-</td><td>not bought yet</td></tr>
     <tr><td class="c">P6</td><td>STEMMA speaker 3885: length &times; width &times; height</td><td>36.8 &times; 30.5 &times; 6.6 (3D model)</td><td>37 &times; 32.8 &times; 7.3; the 32.8 includes the cable at the side</td></tr>
   </table>
   <p class="muted">The empty cells are still open. The ordered boards' sizes come from Adafruit's and Waveshare's drawings and 3D models; check the board size, holes and tallest part of each when it arrives.</p>
@@ -1948,7 +2176,6 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <ul>
       <li><b>Waveshare board:</b> E6-E8, when it is here.</li>
       <li><b>1.5" OLED:</b> glass, board and holes (O8-O10), when it is here.</li>
-      <li><b>Dust mesh:</b> type and thickness (P5), which set the size of its groove.</li>
     </ul>
   </div>
 
@@ -2018,7 +2245,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
     <li><b>Setup, once</b> (PowerShell in the project folder): <code>&amp; "C:\Program Files\Python313\python.exe" -m venv cad\.venv</code>, then <code>cad\.venv\Scripts\python.exe -m pip install -r cad\requirements.txt</code>. This puts about 60 packages into <code>cad\.venv</code>. build123d runs on Python 3.11-3.14. Use the installed 3.13, because the <code>py</code> launcher's 3.14 entry is broken on this PC.</li>
     <li><b>Build:</b> <code>cad\.venv\Scripts\python.exe cad\case_v5.py</code> (about 80&nbsp;s). It writes <code>cad/out/v5/</code>: <code>base.step</code> and <code>lid.step</code> to print, an STL of every part, and <code>viewer.html</code>.</li>
     <li><b>Test pieces:</b> <code>cad\.venv\Scripts\python.exe cad\test_pieces_v5.py</code> builds the base and cuts the test pieces out of it (<i>Printing</i>) into <code>cad/out/v5/test_pieces/</code>. Run it again after every change to <code>case_v5.py</code>. It prints each piece's size and volume and warns if a cut leaves a loose bit; the cuts only cross plain walls and floor, except that the front-wall piece cuts through a lid-screw boss.</li>
-    <li><b>Viewer:</b> double-click <code>cad/out/v5/viewer.html</code>. It shows the case with Adafruit's models of the sensor boards, the light sensor and the speaker, the plugs and cables, the 1.5" OLED drawn from its board file, and simple models of the ESP32 with its plugs, the button with its nut, the LED, the screw heads and nuts, and the rubber feet. Parts fixed to the lid lift with it. You can turn the model, switch parts on and off, lift the lid or make it see-through, and cut the case open along x, y or z. A view can also be set in the address, for example <code>viewer.html#iso&amp;lift=30&amp;hide=lid,cables</code> (also <code>isoBack</code>, <code>sideA</code>, <code>sideJ</code>, <code>zoom</code>, <code>at=x,y,z</code>, <code>cut=y,-12</code>, <code>ghost</code>, and <code>clean</code> for pictures without the panel; Figures 10-14 were made that way). It needs an internet connection, because it loads the three.js library.</li>
+    <li><b>Viewer:</b> double-click <code>cad/out/v5/viewer.html</code>. It shows the case with Adafruit's models of the sensor boards, the light sensor and the speaker, the plugs and cables, the 1.5" OLED drawn from its board file, and simple models of the ESP32 with its plugs, the button with its nut, the LED, the screw heads and nuts, and the rubber feet. Parts fixed to the lid lift with it. You can turn the model, switch parts on and off, lift the lid or make it see-through, and cut the case open along x, y or z. A view can also be set in the address, for example <code>viewer.html#iso&amp;lift=30&amp;hide=lid,cables</code> (also <code>isoBack</code>, <code>sideA</code>, <code>sideJ</code>, <code>zoom</code>, <code>at=x,y,z</code>, <code>cut=y,-12</code>, <code>ghost</code>, and <code>clean</code> for pictures without the panel; Figures 11-15 were made that way). It needs an internet connection, because it loads the three.js library.</li>
     <li><b>Checks:</b> the script prints each part's size and volume and whether it is a valid solid. It also runs these fit checks:
       <ul>
         <li>No board, plug, cable or bought part overlaps the case.</li>
@@ -2055,7 +2282,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       </ul>
     </li>
   </ul>
-  <p class="muted">Not in the model yet: the dust-mesh groove, and the button, LED and speaker wires. <code>cad/out/v5/</code> is stored in git, so the viewer and the print files come with the project. The older output folders and <code>cad/.venv/</code> are not; the setup and the scripts make them again.</p>
+  <p class="muted">Not in the model yet: the button, LED and speaker wires. <code>cad/out/v5/</code> is stored in git, so the viewer and the print files come with the project. The older output folders and <code>cad/.venv/</code> are not; the setup and the scripts make them again.</p>
 
   <h3 id="makerworld">MakerWorld page</h3>
   <p>The case is meant to go on MakerWorld (Bambu Lab's model site). <code>docs/makerworld/</code> holds what that page needs. The folder is kept on this PC only (<code>.gitignore</code>); the script that makes the pictures is in the repository, the listing texts are not.</p>
@@ -2071,6 +2298,12 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
   <h2><span class="n">14</span>Change log</h2>
   <table>
     <tr><th style="width:16%">Version</th><th style="width:18%">Date</th><th>Changes</th></tr>
+    <tr><td>0.79</td><td>10 Dec 2026</td><td><b>Speaker power switch.</b> The speaker's amplifier (PAM8302) can't be switched off on its board and hisses softly whenever it has power. Two transistors in its + wire now give it power only around a sound: a <b>2N2907A</b> (PNP) switches the 5&nbsp;V, a <b>2N2222A</b> (NPN, the type at hand) on <b>GPIO11 (J1-6)</b> drives it, with two 1&nbsp;k&Omega; and two 10&nbsp;k&Omega; resistors (BC327 and BC337 or BC547 work too, with their legs the other way round). The firmware switches it on 0.1&nbsp;s before a row of beeps and off 2&nbsp;s after the last sound; muted, in sleep mode and while the ESP32 starts it stays off. Not in GND, because Adafruit's schematic shows the volume pot between SIG and the board's GND: with GND cut the board would float up to almost 5&nbsp;V and push current into GPIO3. New subsection <i>Switching the speaker's power</i> in section 3 with Figure 4 (schematic, the transistors' legs, what to solder to what, parts, building and testing); the later figures are one number higher. New settings <code>SPEAKER_POWER_PIN</code> (11; &minus;1 = no switch), <code>SPEAKER_POWER_ON_MS</code> (100) and <code>SPEAKER_POWER_OFF_MS</code> (2000). Pin table, Figure 2, the hardware lists (sections 2 and 13) and sections 1, 6, 9 (step 13), 11 and 12 updated. Firmware 1,247,296 bytes (39&nbsp;%), compiled, not uploaded; without the switch it works as before (GPIO11 then drives nothing). The switch is not built or tried yet.</td></tr>
+    <tr><td>0.78</td><td>10 Dec 2026</td><td><b>Sleep mode: the LED goes with the display.</b> Whenever the display is on in sleep mode, the LED is on too, and they fade out together. A long press no longer puts the display out at once: after the big moon (2.5&nbsp;s) the main screen comes back, and the display and the LED stay on for the display time, counted from the long press. Switching sleep mode on the web page, by the schedule or from the Serial Monitor while the display is on shows the same big moon or sun, then the screen it had, and the display keeps the time it had left. The message says only "Sleep mode on" or "off". The LED and the display now come on together: going on, the LED starts from true dark (new setting <code>LED_FADE_EASE</code>, 2). Before, it lit at once at about a quarter of its dimmest step while the display at contrast 1 of 255 could hardly be seen, so it seemed to come first. Going off is unchanged. Serial answers say <code>Sleep mode on: LED only with the display, speaker silent</code>; the page's sleep tooltips match. Compiled, not uploaded (on hold); not tried on the monitor yet. Sections 1, 6 (the display figure too), 7.6, 8.3 and 9 (step 10) updated.</td></tr>
+    <tr><td>0.77</td><td>10 Dec 2026</td><td><b>Display time on the web page.</b> The settings popup has a new row under the brightness slider, <i>Stays on after a press</i>: <b>30&nbsp;s</b>, <b>1&nbsp;min</b> or <b>2&nbsp;min</b>. Picked from three designs (a segmented switch like <i>Theme</i>, blue pills like the day buttons, and a list; the slider and the switches stay as they were). The browser's own list looked plain, so it became a pale <b>blue chip</b> with the time that opens a small menu of its own, the chosen time filled in blue like the day buttons, the same in light and dark mode and on PC and phone (picked from three looks; the others: a white menu with a tick, and a neater button with the browser's list). It sets how long the display stays on after a press and after the warm-up, and so how long a press lights the LED in sleep mode. The choice is saved in the settings memory at once and kept through a restart and an upload; <code>DISPLAY_ON_TIME_MS</code> is now the default for a new monitor, and <code>DISPLAY_TIMES_S</code> in <code>web.h</code> holds the choices. New <code>/api/display?time=30|60|120</code>, <code>displayTime</code> in <code>/api/now</code>, a line in <code>status</code>. New subsection <i>Saved settings</i> in section 6: what is kept in RAM and in the flash, when each setting is written, that an upload keeps them, and the flash wear. Checked on the mockup at 390 pixels wide in light and dark mode, with the menu open; Figure 8 doesn't show the new row yet. Page 21,394 bytes compressed, firmware 1,247,006 bytes (39&nbsp;%). <b>Uploaded</b> on 10 Dec 2026 at 17:00 (16:00 UTC), 20&nbsp;s after a 10-minute save, together with 0.76: the monitor started, the history is intact (432&nbsp;KB, same oldest days), the new page is served, <code>/api/now</code> has <code>displayTime</code> 30, and <code>/api/display</code> answers <code>time=45</code> with error 400 and accepts 30. The saved settings came through the upload unchanged (sleep schedule 23:00-06:00 every day, Auto brightness, volume 2&nbsp;%, muted), as <i>Saved settings</i> says. The menu, the longer times and the LED in sleep mode are not yet tried on the monitor itself. Sections 1, 6, 7.6, 8.3 and 9 (step 4) updated.</td></tr>
+    <tr><td>0.76</td><td>10 Dec 2026</td><td><b>LED on with a press in sleep mode.</b> In sleep mode a short press of the button now lights the LED along with the display, so the CO<sub>2</sub> colour can be seen at night: it fades in with the display in 0.5&nbsp;s, at the current brightness, every press keeps both on for another 30&nbsp;s, and then both fade out together. Sleep mode stays on meanwhile (moon, silent speaker, web page unchanged), and switching sleep mode on puts the LED out at once, even right after a press. No new setting. Firmware 1,244,518 bytes (39&nbsp;%), compiled; uploaded with 0.77 on 10 Dec 2026. Sections 6 and 8.3 and step 10 in section 9 updated.</td></tr>
+    <tr><td>0.75</td><td>6 Dec 2026</td><td><b>Speaker.</b> The STEMMA Speaker on GPIO3 now works: three short beeps when the CO<sub>2</sub> reaches 1500&nbsp;ppm, again every 15&nbsp;min while it stays at or above 1400&nbsp;ppm; a press on the button stops the repeats, and below 1400&nbsp;ppm the alarm is over (new settings <code>ALARM_CO2_PPM</code> and the others in section 6). Volume 0-100&nbsp;%, even to the ear over 36&nbsp;dB, made by the PWM pulse width; a mute switch; silent in sleep mode, with beeps in that time left out rather than played later. Volume and mute are saved in NVS. New <code>/api/sound</code>, new fields in <code>/api/now</code>, new Serial command <code>sound</code>. Wiring with this cable's colours (red GND, black +, yellow SIG) in section 3. <b>Settings popup:</b> on the web page the brightness, sleep mode with its schedule, the new sound controls and the theme moved from the title line into one popup behind a <b>gear</b>, with the same darkened page and 0.15&nbsp;s fade-and-drop as the schedule popup had (picked from mockups; Figure 8 redrawn). The <i>Sleep</i>, <i>Auto</i> and <i>Mute</i> switches line up on the right, and the sleep schedule opens inside the popup with a way back. <b>Chips</b> next to the gear say <i>Sleep mode on</i> and <i>Speaker muted</i> while that is so (picked over a bubble under the gear). Page 19,907 bytes compressed, firmware 1,242,830 bytes (39&nbsp;%). Uploaded on 6 Dec 2026 at 22:20, right after a 10-minute save, and tested over Wi-Fi (section 9, step 13); the beeps are not heard yet. Sections 1, 3, 6, 7.6, 8, 9, 11 and 12 updated.</td></tr>
+    <tr><td>0.74</td><td>6 Dec 2026</td><td><b>One parts list.</b> The hardware list in section 2 has no <i>Status</i> column any more, and the <i>Still to buy</i> table is gone: its parts are now rows of the hardware list (the third 50&nbsp;mm STEMMA QT cable in row 11, the speaker's JST PH cable, the jumper wires, all the screws, the rubber feet and the tools). The parts table in section 13 lost its <i>Status</i> column too, and the notes "(to buy)" are gone from sections 11 and 13. <b>No dust mesh:</b> the case has none, so it is gone from the parts lists, the side-slot text, Figure 15 (line and label), <i>Still open</i>, the measurement sheet (P5) and the 3D model notes. <b>No drills:</b> every hole is printed to size (since 0.58), so the drills and the pin vise are off the tools. The teacher's answers for the school printer and the notes on the first test prints still mention drilling, as a record. Sections 2, 11 and 13 updated.</td></tr>
     <tr><td>0.73</td><td>1 Dec 2026</td><td><b>Screens slide in.</b> A short press no longer draws the other screen with a line running across the display: the new screen slides in sideways and pushes the old one out, like pages on a phone, the sensor screen from the right and the main screen from the left (new setting <code>SCREEN_SLIDE</code>). It takes about as long as before (the whole picture still has to go over I&sup2;C at 400&nbsp;kHz); the display chip's start line moves one row with every row sent (section 6, <i>The button and the two screens</i>). Picked from three ways shown first (the others: hiding the change by dipping through dark, and a faster I&sup2;C clock). New values, waking up and the sleep message are drawn as before. Section 6 used to say the line runs from left to right; it runs from right to left, as the drawing order and the rotation give and as seen on the display. <b>Sleeping clock on the web page:</b> the sleep schedule's clock got a small <i>z</i>, and while the schedule is on its times sit on a night-coloured background, so they can't be taken for times the monitor is on (picked from three designs; 8.3). Page 18,292 bytes compressed, firmware 1,226,468 bytes (38&nbsp;%). Uploaded on 1 Dec 2026 at 23:10, right after a 10-minute save: the monitor started, the history is intact and the new page is served; the slide is not yet seen on the display. Sections 6, 8.3, 9 and 12 updated.</td></tr>
     <tr><td>0.72</td><td>1 Dec 2026</td><td><b>Sleep schedule.</b> On the web page only: a clock next to the <i>Sleep mode</i> switch, in one box with it so it is clear what the times are for, opens the <i>Sleep schedule</i> popup below it over the darkened page (Figure 8; asked for instead of a card in the page, it costs 0.6&nbsp;KB of flash and no RAM on the monitor): an <i>On</i> switch, wheels for the start and the wake time in hours and minutes (swipe, mouse wheel, arrow keys or a tap), day buttons Monday to Sunday that fade on and off like the switches, and a line saying in words what will happen; <i>Save</i> sends it to the monitor (new <code>/api/schedule</code>, and <code>/api/now</code> has <code>schedule</code>). The wheels were picked from two designs shown first (the other had number fields with the phone's number keypad). The monitor switches sleep mode at each start and wake time, in local time with summer time (new setting <code>TIME_ZONE</code>; the clock and the history stay in UTC), and only at those moments, so a press in between lasts until the next one. The last moment acted on is saved, so a restart or a power cut catches up once. <code>status</code> shows the schedule and the local time. Checked on the mockup at 375 and 1100 pixels wide, and at 320 with the card tried first, which had the same width as the popup there: the day buttons stay inside it. Page 18,219 bytes compressed (was 15,187), firmware 1,225,822 bytes (38&nbsp;%), uploaded on 1 Dec 2026 at 22:50: the local time is right (22:51 CET at 21:51 UTC), the schedule itself not tried on the board yet. Sections 1, 6, 7.3, 7.6, 8, 9 and 12 updated; Figures 8-14 are now 9-15.</td></tr>
     <tr><td>0.71</td><td>27 Nov 2026</td><td><b>No Wi-Fi icon on the display.</b> After 10&nbsp;s without Wi-Fi (new setting <code>WIFI_ICON_DELAY_MS</code>) a small Wi-Fi fan with an x, 11&nbsp;&times;&nbsp;8 pixels, appears in the top line of both screens, and it goes as soon as Wi-Fi is back. The place was picked from a pixel-exact mockup: the top line already holds the moon, like a phone's status bar, and it is the only free spot on both screens. On the main screen the moon and the icon sit centred between "CO2 ppm" and the rating, side by side when both are on (the moon alone stays where it was); on the sensor screen they follow "Sensors", and during the warm-up the countdown there shows only the seconds ("87s") while the icon is on. Firmware 1,218,054 bytes (38&nbsp;%), compiled, <b>not uploaded</b>. Sections 6, 9 and 12 and Figure 4 updated.</td></tr>
@@ -2229,10 +2462,10 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       ['GPIO1', 'free', 'ADC1_CH1 · 32k XTAL · LP'],
       ['GPIO8', 'care', 'on-board RGB LED · strapping', 'rgb'],
       ['GPIO10', 'free', ''],
-      ['GPIO11', 'free', ''],
+      ['GPIO11', 'free', 'speaker: power switch', 'speaker'],
       ['GPIO2', 'free', 'panel button', 'button'],
       ['GPIO3', 'free', 'speaker: SIG (PWM)', 'speaker'],
-      ['5V', 'other', [['speaker +', 'speaker'], [' and ', null], ['8 mm LED', 'led']], ['speaker', 'led']],
+      ['5V', 'other', [['speaker switch', 'speaker'], [' and ', null], ['8 mm LED', 'led']], ['speaker', 'led']],
       ['GND', 'other', 'speaker: −', 'speaker'],
       ['NC', 'other', 'not connected']
     ];
@@ -2324,7 +2557,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
 </script>
 
 <script>
-  // Figure 14 (section 13): cut across the sensor chamber. The case views (Figures 9-13) are pictures of the 3D model.
+  // Figure 16 (section 13): cut across the sensor chamber. The case views (Figures 11-15) are pictures of the 3D model.
   // y across the case (+ = towards the compartment side, - = the sensor chamber), z up (0 = underside of the floor).
   (() => {
     const SVGNS = 'http://www.w3.org/2000/svg';
@@ -2342,7 +2575,7 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       mk('text', { x: (xa + xb) / 2, y: y - 4, 'text-anchor': 'middle', 'font-size': 9, fill: C.line }, svg, t);
     };
 
-    // ---- Figure 14: cut across the sensor chamber through the SCD-41's back screw (x 9.5), seen from the front.
+    // ---- Figure 16: cut across the sensor chamber through the SCD-41's back screw (x 9.5), seen from the front.
     // v5 numbers (cad/case_v5.py): outer wall y -24..-22, standoff -10..-4, double wall -4..-2.8 and -1.2..0.
     {
       const svg = document.getElementById('case-mount');
@@ -2361,7 +2594,6 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       box(-1.2, 2.03, 0, lidZ, wall);
       box(-10, 2.03, -4, screwZ + 3, wall);                                              // standoff pillar
       for (const z of [screwZ - 0.8, screwZ + 0.8]) mk('line', { x1: X(-10), y1: Z(z), x2: X(-5), y2: Z(z), stroke: C.line, 'stroke-width': 0.6, 'stroke-dasharray': '2 1.5' }, svg);   // pilot hole
-      mk('line', { x1: X(-21.7), y1: Z(3), x2: X(-21.7), y2: Z(37), stroke: C.blue, 'stroke-width': 1.4, 'stroke-dasharray': '1.5 1.5' }, svg);   // dust mesh
       box(-11.57, 7, -10, 29.86, { fill: '#1b1f3b' });                                   // SCD-41 board
       box(-17.87, 14.15, -11.57, 24.25, { fill: '#c9ced6', stroke: '#8c959f' });         // SCD-41 sensor
       // M2.5 x 5 countersunk (head 4.7), its cone resting in the SCD-41's 3.0 hole: head top 0.85 out of the board
@@ -2377,8 +2609,6 @@ History: clock set to 2026-10-28 17:05:12 UTC</pre>
       T(20, 92, 'side slot,'); T(20, 104, '4 mm wide');
       leader(40, 190, X(-37), Z(screwZ - 4));
       T(20, 202, 'flat-blade'); T(20, 214, 'screwdriver');
-      leader(X(-21.7), Z(36), 258, 70);
-      T(262, 68, 'dust mesh in a groove,'); T(262, 80, 'slides out upwards');
       leader(X(-2), Z(36), 258, 97);
       T(262, 100, 'double wall');
       leader(X(-12.8), Z(screwZ + 2), 258, 133);

@@ -37,7 +37,7 @@
     return buf;
   }
 
-  const device = {sleep: false, auto: true, level: 50, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
+  const device = {sleep: false, auto: true, level: 50, displayTime: 30, volume: 60, mute: false, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
   function answer(path, q) {
     const t = nowS(), last = t - t % 60 - 60;
     if (path === '/api/now') {
@@ -45,7 +45,9 @@
       return {time: t, clock: true, uptime: t - START, warmup: 0, co2: Math.round(x.co2 + j(10)), temperature: +(x.tmp + j(0.05)).toFixed(2),
         humidity: +(x.hum + j(0.4)).toFixed(1), pressure: +(x.pres + j(0.1)).toFixed(2), light: +(120 + j(10)).toFixed(1), voc: Math.round(x.voc + j(4)),
         vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, schedule: device.schedule, brightness: device.auto ? 40 : device.level,
-        autoBrightness: device.auto, limits: [600, 1000, 1500], rssi: -48};
+        autoBrightness: device.auto, displayTime: device.displayTime, volume: device.volume, mute: device.mute,
+        alarm: {fromPpm: 1250, stepPpm: 250, repeatMin: [15, 12, 8, 5], step: 0},
+        limits: [600, 1000, 1500], rssi: -48};
     }
     if (path === '/api/info') {
       return {on: true, clock: true, usedKB: 140, totalKB: 10112, unsaved: 3, oldest: {m1: START, m5: START}, keepDays: {m1: 14, m5: 1096}};
@@ -67,6 +69,12 @@
       device.auto = q.get('auto') === '1';
       if (!device.auto) device.level = +q.get('level');
       return {auto: device.auto, brightness: device.auto ? 40 : device.level};
+    }
+    if (path === '/api/display') return {displayTime: device.displayTime = +q.get('time')};
+    if (path === '/api/sound') {  // no speaker here, so the test beep is silent
+      if (q.has('volume')) device.volume = +q.get('volume');
+      if (q.has('mute')) device.mute = q.get('mute') === '1';
+      return {volume: device.volume, mute: device.mute};
     }
     return null;
   }

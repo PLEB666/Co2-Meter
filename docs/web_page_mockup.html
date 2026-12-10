@@ -24,10 +24,10 @@ function applyTheme() {
 applyTheme();
 </script>
 <style>
-:root{--bg:#f3f4f6;--card:#fff;--ink:#15181c;--sub:#5d6573;--line:#e1e4e8;--grid:#edf0f2;--acc:#2a78d6;--on-acc:#fff;
+:root{--bg:#f3f4f6;--card:#fff;--ink:#15181c;--sub:#5d6573;--line:#e1e4e8;--grid:#edf0f2;--acc:#2a78d6;--on-acc:#fff;--acc-bg:rgba(42,120,214,.12);
 --co2:#2a78d6;--voc:#c4458a;--vocl:#e9a8cb;--tmp:#eb6834;--hum:#1baf7a;--prs:#8e5cc9;--live:#1baf7a;--dead:#d03b3b;--err:#c62828;
 --good:#e3f3e8;--good-tx:#1e6b34;--ok:#fbf0cf;--ok-tx:#7a5300;--vent:#fde4d4;--vent-tx:#93400f;--bad:#fbe0e0;--bad-tx:#a32d2d;--night:#ecebfb;--night-tx:#3c3489;color-scheme:light}
-:root[data-theme=dark]{--bg:#0f1216;--card:#171b21;--ink:#e6e8eb;--sub:#9aa2ad;--line:#2a3039;--grid:#20262e;--acc:#4b93ea;--on-acc:#fff;
+:root[data-theme=dark]{--bg:#0f1216;--card:#171b21;--ink:#e6e8eb;--sub:#9aa2ad;--line:#2a3039;--grid:#20262e;--acc:#4b93ea;--on-acc:#fff;--acc-bg:rgba(75,147,234,.18);
 --co2:#4b93ea;--voc:#e276b4;--vocl:#8a4b6f;--tmp:#f07a45;--hum:#22b886;--prs:#a986e8;--err:#ff8a80;
 --good:#17351f;--good-tx:#9fd9ae;--ok:#3a2f10;--ok-tx:#f0cf74;--vent:#42230f;--vent-tx:#f5ad80;--bad:#451a1a;--bad-tx:#f2a0a0;--night:#26215c;--night-tx:#cecbf6;color-scheme:dark}
 *{box-sizing:border-box}
@@ -58,27 +58,48 @@ h1{font-size:22px;font-weight:600;margin:0}
 .switch[aria-checked=true] svg{color:var(--acc)}
 .switch[aria-checked=true] .track{background:var(--acc)}
 .switch[aria-checked=true] .knob{left:14px}
-.bright{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.bright>svg{width:16px;height:16px;flex:none;color:var(--sub)}
-.bright input{width:110px;height:auto;padding:0;margin:0;border:0;background:none;accent-color:var(--acc);cursor:pointer}
-.bright.auto input{accent-color:var(--sub)}
-.bright input:disabled,.bright input:disabled+.pct{opacity:.4;cursor:default}
 .pct{min-width:2.9em;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.bright .switch{border:0;background:none;height:30px;padding:0 6px}
-.sleepbox{position:relative;z-index:21;display:inline-flex;align-items:center;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.sleepbox button{border:0;background:none;height:32px}
-#schedbtn{display:inline-flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 7px 7px 0;color:var(--sub);font-variant-numeric:tabular-nums}
-#schedbtn svg{width:15px;height:15px;flex:none}
-#schedbtn[aria-expanded=true]{background:var(--bg)}
-#schedbtn.on{background:var(--night);color:var(--night-tx);border-left-color:transparent}
-#schedback{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);animation:fade .15s}
-:root[data-theme=dark] #schedback{background:rgba(0,0,0,.62)}
-#schedcard{position:absolute;z-index:22;box-shadow:0 12px 32px rgba(0,0,0,.28);animation:pop .15s}
-#schedcard::before{content:'';position:absolute;top:-6px;left:var(--ax);width:10px;height:10px;background:var(--card);border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
+#gear{position:relative;z-index:21;width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--sub)}
+#gear svg{width:18px;height:18px}
+#gear[aria-expanded=true]{background:var(--bg)}
+.flag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;font-size:13px;animation:pop .15s}
+.flag[hidden]{display:none}
+.flag svg{width:15px;height:15px;flex:none;color:var(--sub)}
+#setback{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);animation:fade .15s}
+:root[data-theme=dark] #setback{background:rgba(0,0,0,.62)}
+#setcard{position:absolute;z-index:22;box-shadow:0 12px 32px rgba(0,0,0,.28);animation:pop .15s}
+#setcard::before{content:'';position:absolute;top:-6px;left:var(--ax);width:10px;height:10px;background:var(--card);border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
+#setmain,#schedview{animation:fade .15s}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(-6px)}}
-.schedhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.schedhead .switch{border:0;background:none;padding:0 2px}
+.sethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sethead .switch{border:0;background:none;padding:0 2px}
+.x{width:32px;height:32px;padding:0;border:0;background:none;font-size:22px;line-height:1;color:var(--sub)}
+.sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.setrow{display:flex;align-items:center;gap:8px}
+.setrow>svg{width:18px;height:18px;flex:none;color:var(--sub)}
+.setrow input[type=range]{flex:1;min-width:0;height:auto;padding:0;margin:0;border:0;background:none;accent-color:var(--acc);cursor:pointer}
+.setrow.auto input,.setrow.dim input{accent-color:var(--sub)}
+.setrow input:disabled,.setrow input:disabled+.pct{opacity:.4;cursor:default}
+.setrow .switch{border:0;background:none;height:30px;padding:0 0 0 6px}
+.setrow #sleep{margin-left:auto}
+#disprow{margin-top:6px}
+#displbl{font-size:14px}
+#dispdd{position:relative;margin-left:auto}
+#disptime{display:inline-flex;align-items:center;gap:6px;border:0;padding:0 10px 0 12px;background:var(--acc-bg);color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+#disptime svg{width:15px;height:15px;transition:transform .15s}
+#disptime[aria-expanded=true] svg{transform:rotate(180deg)}
+#dispmenu{position:absolute;right:0;top:40px;z-index:3;min-width:150px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:pop .15s}
+#dispmenu button{display:block;width:100%;border:0;border-radius:7px;background:none;text-align:left;transition:background .15s,color .15s}
+#dispmenu button:hover{background:var(--acc-bg)}
+#dispmenu button[aria-selected=true]{background:var(--acc);color:var(--on-acc)}
+#schedbtn{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-variant-numeric:tabular-nums}
+#schedbtn svg{width:15px;height:15px;flex:none}
+#schedbtn.on{background:var(--night);color:var(--night-tx);border-color:transparent}
+#soundbox .mx,#soundbox.off .wv{display:none}
+#soundbox.off .mx{display:inline}
+.back{border:0;background:none;padding:0 6px 0 0;display:inline-flex;align-items:center;gap:4px;color:var(--sub)}
+.back svg{width:16px;height:16px}
 .times{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:12px}
 .pick{display:flex;align-items:center;gap:2px;font-size:22px;font-weight:600}
 .wheel{width:52px;height:108px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:8px;text-align:center;
@@ -90,7 +111,7 @@ font-variant-numeric:tabular-nums;background:linear-gradient(var(--bg),var(--bg)
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:320px}
 .days button{width:100%;max-width:40px;height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%;justify-self:center;font-size:13px;color:var(--sub);transition:background .15s,border-color .15s,color .15s}
 .days button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
-#schedcard.off .times,#schedcard.off .days{opacity:.45}
+#schedview.off .times,#schedview.off .days{opacity:.45}
 #schedsum{margin:10px 0 12px}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tiles .card{grid-column:span 2}
@@ -167,28 +188,56 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     <div class="status"><span id="dot" class="dot"></span><span id="status">Connecting…</span></div>
   </div>
   <div class="line">
-    <div class="bright" id="brightbox" role="group" aria-label="Brightness of the display and LED" title="Brightness of the monitor's display and LED together. Auto: the light sensor sets it, the darker the room the dimmer. Moving the slider switches Auto off and keeps that level.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input type="range" id="bright" min="0" max="100" step="1" value="50" disabled aria-label="Brightness in percent">
-      <span id="brightval" class="pct">–</span>
-      <button id="autobright" class="switch" role="switch" aria-checked="false" disabled>Auto<span class="track"><span class="knob"></span></span></button>
-    </div>
-    <div class="sleepbox" role="group" aria-label="Sleep mode and its schedule">
-      <button id="sleep" class="switch" role="switch" aria-checked="false" disabled title="Turns the LED off and shows a moon on the display. Holding the monitor's button for 2 s does the same."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep mode<span class="track"><span class="knob"></span></span></button>
-      <button id="schedbtn" aria-expanded="false" aria-controls="schedcard" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.3A9 9 0 1 0 20.7 10"/><path d="M12 8v4l2.5 1.5"/><path d="M17.5 2.5h4l-4 5h4" stroke-width="1.8"/></svg><span id="schedtext">Schedule</span></button>
-    </div>
-    <div class="seg" id="theme" role="group" aria-label="Colour theme">
-      <button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
-    </div>
+    <button id="flagsleep" class="flag" hidden title="Sleep mode is on: the LED is dark while the display is, a moon on the display, no sound. Opens the settings."><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Sleep mode on</button>
+    <button id="flagmute" class="flag" hidden title="The speaker is muted, the monitor makes no sound. Opens the settings."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M11 5 6 9H2v6h4l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>Speaker muted</button>
+    <button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="setcard" title="Settings: brightness, display time, sleep mode, sound and colour theme"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 </header>
 
-<div id="schedback" hidden></div>
-<div class="card" id="schedcard" role="dialog" aria-modal="true" aria-label="Sleep schedule" hidden>
-  <div class="schedhead">
-    <span class="day">Sleep schedule</span>
+<div id="setback" hidden></div>
+<div class="card" id="setcard" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+<div id="setmain">
+  <div class="sethead"><span class="day">Settings</span><button id="setclose" class="x" aria-label="Close">×</button></div>
+  <p class="lbl">Display and LED</p>
+  <div class="setrow" id="brightbox" role="group" aria-label="Brightness of the display and LED" title="Brightness of the monitor's display and LED together. Auto: the light sensor sets it, the darker the room the dimmer. Moving the slider switches Auto off and keeps that level.">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input type="range" id="bright" min="0" max="100" step="1" value="50" disabled aria-label="Brightness in percent">
+    <span id="brightval" class="pct">–</span>
+    <button id="autobright" class="switch" role="switch" aria-checked="false" disabled>Auto<span class="track"><span class="knob"></span></span></button>
+  </div>
+  <div class="setrow" id="disprow">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M10 2h4"/></svg>
+    <span id="displbl" title="How long the monitor's display stays on after a press of its button. In sleep mode the LED comes on with it for the same time.">Stays on after a press</span>
+    <div id="dispdd">
+      <button id="disptime" title="How long the monitor's display stays on after a press of its button. In sleep mode the LED comes on with it for the same time." aria-haspopup="listbox" aria-expanded="false" aria-controls="dispmenu" aria-labelledby="displbl disptext" disabled><span id="disptext">–</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div id="dispmenu" role="listbox" aria-label="Display time" hidden><button role="option" data-v="30" tabindex="-1">30 seconds</button><button role="option" data-v="60" tabindex="-1">1 minute</button><button role="option" data-v="120" tabindex="-1">2 minutes</button></div>
+    </div>
+  </div>
+  <p class="lbl sec">Sleep mode</p>
+  <div class="setrow">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <button id="schedbtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.3A9 9 0 1 0 20.7 10"/><path d="M12 8v4l2.5 1.5"/><path d="M17.5 2.5h4l-4 5h4" stroke-width="1.8"/></svg><span id="schedtext">Schedule</span></button>
+    <button id="sleep" class="switch" role="switch" aria-checked="false" disabled title="Sleep mode: the LED goes dark with the display, the display shows a moon and the speaker stays silent. Holding the monitor's button for 2 s does the same.">Sleep<span class="track"><span class="knob"></span></span></button>
+  </div>
+  <p class="lbl sec">Sound</p>
+  <div class="setrow" id="soundbox" role="group" aria-label="Speaker volume">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M11 5 6 9H2v6h4l5 4z"/><path class="wv" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="mx" d="m16 9 6 6M22 9l-6 6"/></svg>
+    <input type="range" id="vol" min="0" max="100" step="1" value="50" disabled aria-label="Volume in percent">
+    <span id="volval" class="pct">–</span>
+    <button id="mute" class="switch" role="switch" aria-checked="false" disabled>Mute<span class="track"><span class="knob"></span></span></button>
+  </div>
+  <p id="soundnote" class="note"></p>
+  <p class="lbl sec">Theme</p>
+  <div class="seg" id="theme" role="group" aria-label="Colour theme">
+    <button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button>
+  </div>
+</div>
+<div id="schedview" hidden>
+  <div class="sethead">
+    <button id="schedreturn" class="back"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Settings</button>
     <button id="schedon" class="switch" role="switch" aria-checked="false">On<span class="track"><span class="knob"></span></span></button>
   </div>
+  <p class="day" style="margin:0 0 10px">Sleep schedule</p>
   <div class="times">
     <div><p class="lbl">Sleep from</p><div class="pick"><div class="wheel" id="w0" data-max="23" aria-label="Sleep from, hour"></div>:<div class="wheel" id="w1" data-max="59" aria-label="Sleep from, minute"></div></div></div>
     <div><p class="lbl">Wake at</p><div class="pick"><div class="wheel" id="w2" data-max="23" aria-label="Wake at, hour"></div>:<div class="wheel" id="w3" data-max="59" aria-label="Wake at, minute"></div></div></div>
@@ -197,6 +246,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
   <div class="days" id="days" role="group" aria-label="Days on which sleep mode goes on"></div>
   <p id="schedsum" class="hint"></p>
   <div class="line"><button id="schedsave" class="primary">Save</button><button id="schedcancel">Cancel</button></div>
+</div>
 </div>
 
 <section class="tiles">
@@ -304,7 +354,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     return buf;
   }
 
-  const device = {sleep: false, auto: true, level: 50, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
+  const device = {sleep: false, auto: true, level: 50, displayTime: 30, volume: 60, mute: false, schedule: {on: true, start: 22 * 60 + 30, end: 7 * 60, days: 31}};
   function answer(path, q) {
     const t = nowS(), last = t - t % 60 - 60;
     if (path === '/api/now') {
@@ -312,7 +362,9 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
       return {time: t, clock: true, uptime: t - START, warmup: 0, co2: Math.round(x.co2 + j(10)), temperature: +(x.tmp + j(0.05)).toFixed(2),
         humidity: +(x.hum + j(0.4)).toFixed(1), pressure: +(x.pres + j(0.1)).toFixed(2), light: +(120 + j(10)).toFixed(1), voc: Math.round(x.voc + j(4)),
         vocLearnLeft: 0, vocLimits: [150, 250, 400], sleep: device.sleep, schedule: device.schedule, brightness: device.auto ? 40 : device.level,
-        autoBrightness: device.auto, limits: [600, 1000, 1500], rssi: -48};
+        autoBrightness: device.auto, displayTime: device.displayTime, volume: device.volume, mute: device.mute,
+        alarm: {fromPpm: 1250, stepPpm: 250, repeatMin: [15, 12, 8, 5], step: 0},
+        limits: [600, 1000, 1500], rssi: -48};
     }
     if (path === '/api/info') {
       return {on: true, clock: true, usedKB: 140, totalKB: 10112, unsaved: 3, oldest: {m1: START, m5: START}, keepDays: {m1: 14, m5: 1096}};
@@ -334,6 +386,12 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
       device.auto = q.get('auto') === '1';
       if (!device.auto) device.level = +q.get('level');
       return {auto: device.auto, brightness: device.auto ? 40 : device.level};
+    }
+    if (path === '/api/display') return {displayTime: device.displayTime = +q.get('time')};
+    if (path === '/api/sound') {  // no speaker here, so the test beep is silent
+      if (q.has('volume')) device.volume = +q.get('volume');
+      if (q.has('mute')) device.mute = q.get('mute') === '1';
+      return {volume: device.volume, mute: device.mute};
     }
     return null;
   }
@@ -442,7 +500,7 @@ async function loadLive() {
   showLive();
 }
 
-// Sleep mode: LED off and a moon on the display
+// Sleep mode: the LED dark with the display, a moon on the display, no sound
 let sleepBusy = false;
 async function toggleSleep() {
   const b = $('sleep'), on = b.getAttribute('aria-checked') !== 'true';
@@ -532,7 +590,7 @@ function readWheels() {
 function showPlan() {
   const p = plan, sum = $('schedsum');
   $('schedon').setAttribute('aria-checked', p.on);
-  $('schedcard').classList.toggle('off', !p.on);
+  $('schedview').classList.toggle('off', !p.on);
   document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', !!(p.days >> i & 1)));
   let text = scheduleText(p), err = false;
   if (p.start === p.end) { text = 'Sleep and wake time can’t be the same.'; err = true; }
@@ -543,33 +601,25 @@ function showPlan() {
   $('schedsave').disabled = err;
 }
 
-// The popup hangs below the sleep box, over the darkened page, with its right edge under
-// the box's where there is room; the little arrow on top points at the clock
-function placeSchedule() {
-  const c = $('schedcard'), box = document.querySelector('.sleepbox').getBoundingClientRect(), b = $('schedbtn').getBoundingClientRect();
-  const page = document.documentElement.clientWidth, w = Math.min(360, page - 32), left = Math.max(16, Math.min(box.right - w, page - 16 - w));
-  c.style.width = w + 'px';
-  c.style.left = left + scrollX + 'px';
-  c.style.top = box.bottom + 10 + scrollY + 'px';
-  c.style.setProperty('--ax', b.left + b.width / 2 - left - 6 + 'px');
-}
-
-// byKeyboard: opened with Enter or Space, so the focus moves into the popup
+// The schedule is a second view inside the settings popup. byKeyboard: opened with Enter
+// or Space, so the focus moves along.
 function openSchedule(byKeyboard) {
   plan = Object.assign({}, live.schedule);
-  $('schedback').hidden = $('schedcard').hidden = false;
-  $('schedbtn').setAttribute('aria-expanded', true);
-  placeSchedule();
+  closeTimeMenu();
+  $('setmain').hidden = true;
+  $('schedview').hidden = false;  // before the wheels are set, hidden ones can't scroll
   [Math.floor(plan.start / 60), plan.start % 60, Math.floor(plan.end / 60), plan.end % 60].forEach((v, i) => setWheel($('w' + i), v));
   showPlan();
   if (byKeyboard) $('schedon').focus();
 }
 
+// Back to the main view of the settings
 function closeSchedule() {
   plan = null;
-  if ($('schedcard').contains(document.activeElement)) $('schedbtn').focus();
-  $('schedback').hidden = $('schedcard').hidden = true;
-  $('schedbtn').setAttribute('aria-expanded', false);
+  const focused = $('schedview').contains(document.activeElement);
+  $('schedview').hidden = true;
+  $('setmain').hidden = false;
+  if (focused) $('schedbtn').focus();
 }
 
 async function saveSchedule() {
@@ -610,11 +660,147 @@ async function sendBrightness(query) {
   showLive();
 }
 
+// How long the monitor's display stays on after a press of its button (in sleep mode the
+// LED with it). A blue chip with the time opens a small menu; the chosen time is filled in
+// blue. The monitor saves the choice at once.
+const DISPLAY_TIMES = {30: '30 s', 60: '1 min', 120: '2 min'};
+let displayTime = null, displayBusy = false, timeMenuOpen = false;
+
+function showDisplayTime(t) {
+  displayTime = t;
+  $('disptext').textContent = DISPLAY_TIMES[t] || t + ' s';
+  for (const o of $('dispmenu').children) o.setAttribute('aria-selected', +o.dataset.v === t);
+}
+
+// byKeyboard: opened with Enter, Space or an arrow key, so the focus moves to the chosen time
+function openTimeMenu(byKeyboard) {
+  timeMenuOpen = true;
+  $('dispmenu').hidden = false;
+  $('disptime').setAttribute('aria-expanded', true);
+  if (byKeyboard) ($('dispmenu').querySelector('[aria-selected=true]') || $('dispmenu').firstElementChild).focus();
+}
+
+// focusButton: the focus goes back to the chip (closed from the keyboard or with a choice)
+function closeTimeMenu(focusButton) {
+  if (!timeMenuOpen) return;
+  timeMenuOpen = false;
+  $('dispmenu').hidden = true;
+  $('disptime').setAttribute('aria-expanded', false);
+  if (focusButton) $('disptime').focus();
+}
+
+async function chooseDisplayTime(t) {
+  closeTimeMenu($('dispmenu').contains(document.activeElement));
+  if (t === displayTime) return;
+  showDisplayTime(t);
+  displayBusy = true;
+  liveToken++;  // a reading already on its way still has the old time
+  try { live.displayTime = (await (await get('/api/display?time=' + t, {method: 'POST'})).json()).displayTime; } catch (e) {}
+  displayBusy = false;
+  showLive();
+}
+
+// Arrow keys, Home and End move through the menu (an arrow on the closed chip opens it);
+// Tab leaves it and closes it
+function timeMenuKey(e) {
+  const opts = [...$('dispmenu').children], i = opts.indexOf(document.activeElement);
+  if (e.key === 'Tab') {
+    closeTimeMenu();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!timeMenuOpen) openTimeMenu(true);
+    else opts[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length].focus();
+  } else if ((e.key === 'Home' || e.key === 'End') && timeMenuOpen) {
+    e.preventDefault();
+    opts[e.key === 'Home' ? 0 : opts.length - 1].focus();
+  }
+}
+
 function showBrightness(level, auto) {
   $('bright').value = level;
   $('brightval').textContent = level + ' %';
   $('autobright').setAttribute('aria-checked', auto);
   $('brightbox').classList.toggle('auto', auto);
+}
+
+// Speaker volume and mute. In sleep mode the monitor stays silent whatever is set here.
+// Moving the slider switches mute off and sends the volume while it moves, like the
+// brightness; letting go of it plays a test beep at the new volume.
+let soundWish = null, soundSending = false, soundMoved = 0;
+async function sendSound(query) {
+  soundWish = query;
+  soundMoved = Date.now();
+  if (soundSending) return;  // the loop below sends the newest wish next
+  soundSending = true;
+  while (soundWish) {
+    const q = soundWish;
+    soundWish = null;
+    liveToken++;  // a reading already on its way still has the old state
+    try {
+      const r = await (await get('/api/sound?' + q, {method: 'POST'})).json();
+      Object.assign(live, {volume: r.volume, mute: r.mute});
+    } catch (e) {}
+  }
+  soundSending = false;
+  showLive();
+}
+
+function showSound(level, muted) {
+  const asleep = !!(live && live.sleep);
+  $('vol').value = level;
+  $('volval').textContent = level + ' %';
+  $('mute').setAttribute('aria-checked', muted);
+  $('soundbox').classList.toggle('dim', muted);
+  $('soundbox').classList.toggle('off', muted || !level || asleep);
+  let note = 'Letting go of the slider plays a test beep.';
+  const a = live && live.alarm;
+  if (a) {
+    // "once at 1250, twice at 1500, 3 times at 1750 and 4 times at 2000 ppm", "15, 12, 8 or 5"
+    const list = (xs, last) => xs.length > 1 ? xs.slice(0, -1).join(', ') + last + xs[xs.length - 1] : xs[0];
+    const steps = a.repeatMin.map((m, i) => (i ? i > 1 ? i + 1 + ' times' : 'twice' : 'once') + ' at ' + (a.fromPpm + i * a.stepPpm));
+    note = `Beeps ${list(steps, ' and ')} ppm, again every ${list(a.repeatMin, ' or ')} min while the CO₂ stays at that step. ` + note;
+    $('soundbox').title = 'Falling to a lower step makes no sound.';
+  }
+  if (!level) note = 'Volume 0 %: the monitor makes no sound.';
+  if (muted) note = 'Muted: the monitor makes no sound.';
+  if (asleep) note = 'Silent while sleep mode is on.';
+  $('soundnote').textContent = note;
+}
+
+// ---------- Settings popup ----------
+// The gear opens it: brightness, display time, sleep mode with its schedule, sound and colour theme.
+// It hangs below the gear, over the darkened page, with its right edge under the gear's
+// where there is room; the little arrow on top points at the gear.
+let settingsOpen = false;
+
+function placeSettings() {
+  const c = $('setcard'), g = $('gear').getBoundingClientRect();
+  const page = document.documentElement.clientWidth, w = Math.min(380, page - 32), left = Math.max(16, Math.min(g.right - w, page - 16 - w));
+  c.style.width = w + 'px';
+  c.style.left = left + scrollX + 'px';
+  c.style.top = g.bottom + 10 + scrollY + 'px';
+  c.style.setProperty('--ax', g.left + g.width / 2 - left - 6 + 'px');
+}
+
+// byKeyboard: opened with Enter or Space, so the focus moves into the popup
+function openSettings(byKeyboard) {
+  settingsOpen = true;
+  plan = null;
+  $('setmain').hidden = false;
+  $('schedview').hidden = true;
+  $('setback').hidden = $('setcard').hidden = false;
+  $('gear').setAttribute('aria-expanded', true);
+  placeSettings();
+  if (byKeyboard) $('setclose').focus();
+}
+
+function closeSettings() {
+  closeTimeMenu();
+  settingsOpen = false;
+  plan = null;  // a schedule that wasn't saved is dropped
+  if ($('setcard').contains(document.activeElement)) $('gear').focus();
+  $('setback').hidden = $('setcard').hidden = true;
+  $('gear').setAttribute('aria-expanded', false);
 }
 
 // Rating badge for a value, with the limits good below, OK below, ventilate below.
@@ -664,8 +850,21 @@ function showLive() {
   $('schedtext').textContent = sch && sch.on ? hm(sch.start) + '-' + hm(sch.end) : 'Schedule';
   $('schedbtn').title = sch && sch.on ? scheduleText(sch) : 'Sleep schedule: sleep mode goes on and off by itself at set times';
   $('bright').disabled = $('autobright').disabled = !(ok && live.brightness != null);
-  // Not while the slider is being moved, so it doesn't jump back under the finger
+  // Not while a slider is being moved, so it doesn't jump back under the finger
   if (ok && live.brightness != null && !brightSending && Date.now() - brightMoved > 2000) showBrightness(live.brightness, live.autoBrightness);
+  if (!displayBusy) {
+    const t = ok && live.displayTime != null;
+    $('disptime').disabled = !t;
+    if (!t) closeTimeMenu();
+    if (t && live.displayTime !== displayTime) showDisplayTime(live.displayTime);
+  }
+  const sound = ok && live.volume != null;
+  $('vol').disabled = $('mute').disabled = !sound;
+  if (sound && !soundSending && Date.now() - soundMoved > 2000) showSound(live.volume, live.mute);
+  else if (live && live.volume != null) showSound(+$('vol').value, $('mute').getAttribute('aria-checked') === 'true');
+  // The chips next to the gear
+  $('flagsleep').hidden = !(live && live.sleep);
+  $('flagmute').hidden = !(live && live.mute);
   if (!live) { showIcon(-1); return; }
 
   const warm = live.warmup > 0;
@@ -1080,12 +1279,22 @@ function setup() {
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   showTheme();
+  $('gear').onclick = e => settingsOpen ? closeSettings() : openSettings(e.detail === 0);
+  $('flagsleep').onclick = $('flagmute').onclick = e => openSettings(e.detail === 0);
+  $('setclose').onclick = $('setback').onclick = closeSettings;
   $('sleep').onclick = toggleSleep;
-  $('schedbtn').onclick = e => plan ? closeSchedule() : openSchedule(e.detail === 0);
+  $('schedbtn').onclick = e => openSchedule(e.detail === 0);
   $('schedon').onclick = () => { plan.on = !plan.on; showPlan(); };
   $('schedsave').onclick = saveSchedule;
-  $('schedcancel').onclick = $('schedback').onclick = closeSchedule;
-  addEventListener('keydown', e => { if (e.key === 'Escape' && plan) closeSchedule(); });
+  $('schedcancel').onclick = $('schedreturn').onclick = closeSchedule;
+  // Escape: closes the time menu, goes from the schedule back to the settings, and from
+  // there out of the popup
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (timeMenuOpen) closeTimeMenu(true);
+    else if (plan) closeSchedule();
+    else if (settingsOpen) closeSettings();
+  });
   for (let i = 0; i < 4; i++) makeWheel($('w' + i));
   WEEKDAYS.forEach((name, i) => {
     const b = document.createElement('button');
@@ -1102,6 +1311,21 @@ function setup() {
     const on = $('autobright').getAttribute('aria-checked') !== 'true';
     showBrightness(+$('bright').value, on);
     sendBrightness(on ? 'auto=1' : 'level=' + $('bright').value);
+  };
+  $('disptime').onclick = e => timeMenuOpen ? closeTimeMenu() : openTimeMenu(e.detail === 0);
+  $('dispmenu').onclick = e => { const o = e.target.closest('[data-v]'); if (o) chooseDisplayTime(+o.dataset.v); };
+  $('dispdd').onkeydown = timeMenuKey;
+  // A click anywhere else closes the time menu
+  document.addEventListener('click', e => { if (timeMenuOpen && !$('dispdd').contains(e.target)) closeTimeMenu(); });
+  $('vol').oninput = () => {
+    showSound(+$('vol').value, false);
+    sendSound('volume=' + $('vol').value + '&mute=0');
+  };
+  $('vol').onchange = () => sendSound('volume=' + $('vol').value + '&mute=0&test=1');  // let go: a test beep
+  $('mute').onclick = () => {
+    const on = $('mute').getAttribute('aria-checked') !== 'true';
+    showSound(+$('vol').value, on);
+    sendSound('mute=' + (on ? 1 : 0));
   };
 
   for (let i = 0; i < 7; i++) $('wd').innerHTML += '<span>' + new Date(2024, 0, 1 + i).toLocaleDateString([], {weekday: 'short'}).slice(0, 2) + '</span>';
@@ -1136,7 +1360,7 @@ function setup() {
   wrap.onpointermove = wrap.onpointerdown = showTip;
   wrap.onpointerleave = () => { ptr = null; hideTip(); };
   let resizeTimer;
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (geo) drawChart(); if (plan) placeSchedule(); }, 150); });
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (geo) drawChart(); if (settingsOpen) placeSettings(); }, 150); });
   // The mouse wheel moves the graphs under a resting mouse: move the box along with them
   addEventListener('scroll', () => { markStuck(); if (ptr) showTip(ptr); }, {passive: true});
 
