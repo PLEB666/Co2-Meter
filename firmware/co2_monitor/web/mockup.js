@@ -1,14 +1,13 @@
-// Mockup of the monitor (docs section 8.7): answers the page's /api/... requests in the
-// browser with made-up values, so the page can be seen without a monitor.
-// make_web_page.ps1 puts it into docs/web_page_mockup.html, in front of the page's own script.
+// Mockup of the monitor (docs 8.7): answers the page's /api/... requests with made-up values.
+// make_web_page.ps1 puts it in front of the page's own script.
 (function () {
   'use strict';
-  const DAY = 86400, START = Math.floor(Date.now() / 1000 / DAY) * DAY - 6 * DAY;  // 7 days of values
+  const DAY = 86400, START = Math.floor(Date.now() / 1000 / DAY) * DAY - 6 * DAY;  // 7 days
   const nowS = () => Math.floor(Date.now() / 1000);
   const wiggle = t => { const x = Math.sin(t * 12.9898) * 43758.5453; return x - Math.floor(x) - 0.5; };
   const daily = (h, peak) => Math.cos(2 * Math.PI * (h - peak) / 24);  // 1 at the peak hour, -1 twelve hours later
 
-  // Made-up values at a time: a daily rhythm plus a little noise
+  // A daily rhythm plus a little noise
   function values(t) {
     const d = new Date(t * 1000), h = d.getHours() + d.getMinutes() / 60;
     return {
@@ -20,7 +19,7 @@
     };
   }
 
-  // Stored values as the monitor sends them: 14 bytes per minute or 5 minutes
+  // The monitor's binary records (docs 7.7)
   function records(res, from, to) {
     const step = res * 60, list = [];
     for (let t = Math.ceil(Math.max(from, START) / step) * step; t < to && t + step <= nowS(); t += step) list.push(t);
@@ -71,7 +70,7 @@
       return {auto: device.auto, brightness: device.auto ? 40 : device.level};
     }
     if (path === '/api/display') return {displayTime: device.displayTime = +q.get('time')};
-    if (path === '/api/sound') {  // no speaker here, so the test beep is silent
+    if (path === '/api/sound') {  // no speaker here, the test beep is silent
       if (q.has('volume')) device.volume = +q.get('volume');
       if (q.has('mute')) device.mute = q.get('mute') === '1';
       return {volume: device.volume, mute: device.mute};
@@ -79,7 +78,7 @@
     return null;
   }
 
-  // Requests to /api/... are answered here instead of by a monitor
+  // /api/... is answered here
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href), at = url.pathname.indexOf('/api/');
@@ -89,7 +88,7 @@
     return Promise.resolve(new Response(body, {status: a === null ? 404 : 200}));
   };
 
-  // A note at the top, so nobody takes the values for real ones
+  // A note at the top, so nobody takes the values for real
   document.addEventListener('DOMContentLoaded', () => {
     const note = document.createElement('div');
     note.className = 'card';

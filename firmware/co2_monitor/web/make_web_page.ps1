@@ -1,7 +1,5 @@
-# Packs index.html into ..\web_page.h, gzip-compressed, so the firmware can serve it.
-# It also writes the mockup docs\web_page_mockup.html: the same page with mockup.js, which
-# makes up the values, so the page can be seen without a monitor.
-# Run it after every change to index.html or mockup.js, then upload the firmware again.
+# Packs index.html into ..\web_page.h (gzip) for the firmware, and with mockup.js into the
+# mockup docs\web_page_mockup.html. Run it after every change to them (docs 8.6, 8.7).
 # Usage (PowerShell):  .\make_web_page.ps1
 $ErrorActionPreference = 'Stop'
 
@@ -34,8 +32,7 @@ $text = @(
 [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($target), $text, (New-Object System.Text.UTF8Encoding $false))
 Write-Host "web_page.h written: $($packed.Length) bytes ($($bytes.Length) bytes uncompressed)"
 
-# The mockup: mockup.js goes in front of the page's own script, so its fake /api answers
-# are in place before the page asks for anything
+# The mockup: mockup.js goes in front of the page's script, so its answers are ready first
 $page = [System.IO.File]::ReadAllText($source)
 $mock = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'mockup.js'))
 $main = [regex]::Match($page, "<script>\r?\n'use strict';")

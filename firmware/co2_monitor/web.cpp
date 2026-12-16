@@ -1,6 +1,4 @@
-/*
-  Web page - see web.h for the overview.
-*/
+// Web page - see web.h
 #include "web.h"
 
 #include <WebServer.h>
@@ -10,8 +8,7 @@
 #include "history.h"
 #include "web_page.h"
 
-// Longest time span one data request may cover. This keeps every answer below about
-// 60 KB, so the sensors are still read on time while the page loads.
+// Longest time span for one request, so an answer stays below 60 KB and the sensors are read on time
 constexpr uint32_t SECONDS_PER_DAY = 86400;
 constexpr uint32_t MAX_SPAN_MINUTE = 2 * SECONDS_PER_DAY;   // 1-minute values, 40 KB
 constexpr uint32_t MAX_SPAN_FIVE = 14 * SECONDS_PER_DAY;    // 5-minute values, 56 KB
@@ -29,8 +26,7 @@ static uint8_t (*brightnessSetter)(int level) = nullptr;
 static bool (*displayTimeSetter)(uint8_t seconds) = nullptr;
 static void (*soundSetter)(int volume, int mute, bool test) = nullptr;
 
-// Sends everything printed to it as one HTTP answer, in pieces ("chunked"),
-// so the size doesn't have to be known in advance
+// Sends what is printed to it as one answer, in pieces ("chunked"), so its size may be unknown
 class ChunkedResponse : public Print {
  public:
   explicit ChunkedResponse(const char *contentType) {
@@ -39,7 +35,7 @@ class ChunkedResponse : public Print {
   }
   ~ChunkedResponse() {
     sendBuffer();
-    server.sendContent("");  // an empty piece ends the answer
+    server.sendContent("");  // ends the answer
   }
   size_t write(uint8_t c) override {
     return write(&c, 1);
@@ -65,7 +61,7 @@ class ChunkedResponse : public Print {
   size_t length = 0;
 };
 
-// Prints "name":value, or "name":null for a missing value
+// "name":value, null = missing
 static void printJsonNumber(Print &out, const char *name, float value, uint8_t decimals) {
   out.printf("\"%s\":", name);
   if (isnan(value)) {
@@ -75,8 +71,7 @@ static void printJsonNumber(Print &out, const char *name, float value, uint8_t d
   }
 }
 
-// Reads the "from" and "to" arguments. Answers with an error and returns false if
-// they are missing, the wrong way round or further apart than maxSpan.
+// "from" and "to". Answers with an error and returns false if they don't fit.
 static bool readSpan(uint32_t maxSpan, uint32_t &from, uint32_t &to) {
   from = strtoul(server.arg("from").c_str(), nullptr, 10);
   to = strtoul(server.arg("to").c_str(), nullptr, 10);
@@ -87,12 +82,12 @@ static bool readSpan(uint32_t maxSpan, uint32_t &from, uint32_t &to) {
   return true;
 }
 
-// The sleep schedule as JSON: {"on":true,"start":1350,"end":420,"days":31}
+// {"on":true,"start":1350,"end":420,"days":31}
 static void printSchedule(Print &out, const SleepSchedule &s) {
   out.printf("{\"on\":%s,\"start\":%u,\"end\":%u,\"days\":%u}", s.on ? "true" : "false", s.start, s.end, s.days);
 }
 
-// Reads a whole number 0..max. Returns false if it is missing or not such a number.
+// A whole number 0..max, false = missing or anything else
 static bool readNumber(const char *name, long max, long &value) {
   String text = server.arg(name);
   if (text.length() < 1 || text.length() > 4 || strspn(text.c_str(), "0123456789") != text.length()) return false;
@@ -127,7 +122,7 @@ static void handleNow() {
   printSchedule(out, live.schedule);
   out.printf(",\"brightness\":%u,\"autoBrightness\":%s,\"displayTime\":%u,\"volume\":%u,\"mute\":%s", live.brightness,
              live.autoBrightness ? "true" : "false", live.displayTimeS, live.volume, live.muted ? "true" : "false");
-  // The alarm's steps: {"fromPpm":1250,"stepPpm":250,"repeatMin":[15,12,8,5],"step":0}, null = no alarm
+  // "alarm":{"fromPpm":1250,"stepPpm":250,"repeatMin":[15,12,8,5],"step":0}, null = no alarm
   if (alarmSteps.fromPpm == 0 || alarmSteps.count == 0) {
     out.print(",\"alarm\":null");
   } else {
@@ -149,7 +144,7 @@ static void handleSleep() {
   server.send(200, "application/json", live.sleepMode ? "{\"sleep\":true}" : "{\"sleep\":false}");
 }
 
-// on=0|1, start and end = minutes after midnight (not equal), days = 0..127
+// on=0|1, start and end in minutes after midnight, days=0..127
 static void handleSchedule() {
   long on, start, end, days;
   if (!readNumber("on", 1, on) || !readNumber("start", 1439, start) || !readNumber("end", 1439, end) ||
@@ -165,7 +160,7 @@ static void handleSchedule() {
   out.printf(",\"sleep\":%s}", live.sleepMode ? "true" : "false");
 }
 
-// auto=1, or level=0..100 (whole %)
+// auto=1 or level=0..100
 static void handleBrightness() {
   String level = server.arg("level");
   int wanted;
@@ -186,7 +181,7 @@ static void handleBrightness() {
   server.send(200, "application/json", answer);
 }
 
-// time=30|60|120 (DISPLAY_TIMES_S): how long the display stays on after a press, in seconds
+// time=30|60|120 (DISPLAY_TIMES_S)
 static void handleDisplay() {
   long seconds;
   if (!readNumber("time", 255, seconds) || !displayTimeSetter(seconds)) {
@@ -201,7 +196,7 @@ static void handleDisplay() {
   server.send(200, "application/json", answer);
 }
 
-// volume=0..100 and/or mute=0|1, test=1 plays one beep; at least one of them
+// volume=0..100, mute=0|1, test=1, at least one of them
 static void handleSound() {
   long volume = -1, mute = -1;
   bool hasVolume = server.hasArg("volume"), hasMute = server.hasArg("mute"), test = server.arg("test") == "1";
@@ -257,7 +252,7 @@ void webBegin(const uint16_t co2Limits[3], const uint16_t vocLimits[3], const Al
   displayTimeSetter = setDisplayTime;
   soundSetter = setSound;
 
-  // Lets a copy of the page opened on the PC ask the monitor (index.html?device=<address>)
+  // For a copy of the page opened on the PC (docs 8.6)
   server.enableCORS(true);
   server.on("/", HTTP_GET, handlePage);
   server.on("/api/now", HTTP_GET, handleNow);

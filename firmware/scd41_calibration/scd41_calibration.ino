@@ -1,31 +1,10 @@
 /*
-  SCD-41 forced recalibration (FRC) tool - OPTIONAL
+  SCD-41 forced recalibration (FRC) - only if the CO2 is clearly wrong in fresh air
 
-  Only needed if the CO2 reading is clearly wrong in fresh air (for example
-  550 ppm outdoors). Normally the sensor's automatic self-calibration (ASC)
-  keeps it correct on its own.
-
-  How to use:
-    1. Upload this sketch, with the same board settings as co2_monitor.
-    2. Take the whole monitor outdoors (shade, no wind gusts, nobody breathing
-       near it), powered from a USB power bank or a laptop.
-    3. Wait 5 minutes. The display then shows "press the button".
-       The "Spread 1 min" value should be small (under ~20 ppm) = stable air.
-    4. Press the button (or send "c" in the Serial Monitor).
-    5. The SCD-41 is corrected to FRC_TARGET_PPM. The correction is stored
-       inside the sensor automatically and survives power cycles.
-    6. Upload co2_monitor again.
-
-  If the BMP580 is connected, the SCD-41 corrects for the air pressure it measures, as in
-  co2_monitor. The correction FRC stores then fits the main program. Without it, set
-  SENSOR_ALTITUDE_M.
-
-  Display: the case's 1.5" 128x128 OLED (SSD1327), turned as in co2_monitor, at full
-  brightness for daylight. The 8 mm LED and the board's own LED stay off.
-  The stored history stays in the flash; nothing new is recorded while this sketch runs.
-
-  Libraries (Arduino IDE -> Library Manager):
-    Adafruit SSD1327, Sensirion I2C SCD4x, Adafruit BMP5xx Library
+  When and how: docs/CO2_Monitor_Documentation.html, section 10, "FRC procedure".
+  In short: upload, outdoors for 5 minutes, press the button (or send "c"), then upload
+  co2_monitor again. The sensor keeps the correction. The stored history stays in the flash.
+  Libraries: docs 5.3.
 */
 
 #include <Wire.h>
@@ -34,22 +13,22 @@
 #include <SensirionI2cScd4x.h>
 #include <Adafruit_BMP5xx.h>
 
-constexpr uint8_t I2C_SDA_PIN = 23;  // J3 pin 12 (pin 1 = USB end)
-constexpr uint8_t I2C_SCL_PIN = 22;  // J3 pin 11
-constexpr uint8_t BUTTON_PIN = 2;    // J1 pin 5, the other side of the button goes to GND
-constexpr uint8_t LED_PIN = 18;      // J3 pin 7, DIN of the 8 mm LED (only switched off here)
-constexpr uint8_t OLED_ADDRESS = 0x3D;  // same values as in co2_monitor
+constexpr uint8_t I2C_SDA_PIN = 23;     // J3 pin 12 (pin 1 = USB end)
+constexpr uint8_t I2C_SCL_PIN = 22;     // J3 pin 11
+constexpr uint8_t BUTTON_PIN = 2;       // J1 pin 5, to GND when pressed
+constexpr uint8_t LED_PIN = 18;         // J3 pin 7, the 8 mm LED (only switched off here)
+constexpr uint8_t OLED_ADDRESS = 0x3D;  // as in co2_monitor
 constexpr uint8_t OLED_ROTATION = 3;
-constexpr uint8_t OLED_SIZE = 128;      // 128 x 128 pixels
-constexpr uint8_t OLED_CONTRAST = 255;  // full brightness (the library starts at 47)
+constexpr uint8_t OLED_SIZE = 128;      // pixels, width and height
+constexpr uint8_t OLED_CONTRAST = 255;  // full brightness for daylight
 
-// CO2 in outdoor fresh air. The global background level is about 420-430 ppm (2026).
+// Outdoor air (2026), docs 10
 constexpr uint16_t FRC_TARGET_PPM = 425;
-constexpr uint16_t SENSOR_ALTITUDE_M = 0;              // only used without a BMP580
-constexpr float SCD_PRESSURE_STEP_HPA = 1.0f;          // same value as in co2_monitor
+constexpr uint16_t SENSOR_ALTITUDE_M = 0;      // only used without a BMP580
+constexpr float SCD_PRESSURE_STEP_HPA = 1.0f;  // as in co2_monitor
 constexpr uint32_t BMP_INTERVAL_MS = 2000;
-constexpr uint32_t MIN_RUN_TIME_MS = 5UL * 60 * 1000;  // datasheet asks for at least 3 minutes
-constexpr uint8_t HISTORY_SIZE = 12;                   // 12 readings x 5 s = last minute
+constexpr uint32_t MIN_RUN_TIME_MS = 5UL * 60 * 1000;  // at least 3 minutes (datasheet)
+constexpr uint8_t HISTORY_SIZE = 12;                   // x 5 s = the last minute
 
 enum class FrcResult { None, Done, Failed };
 
@@ -60,7 +39,7 @@ Adafruit_BMP5xx bmp;
 bool displayFound = false;
 bool bmpFound = false;
 float pressureHpa = NAN;
-float scdPressureHpa = NAN;  // the pressure the SCD-41 corrects for (NAN = from the altitude)
+float scdPressureHpa = NAN;  // what the SCD-41 corrects for, NAN = the altitude
 uint32_t measuringSince = 0;
 uint16_t co2Ppm = 0;
 uint16_t history[HISTORY_SIZE];
@@ -68,13 +47,10 @@ uint8_t historyCount = 0;
 uint8_t historyIndex = 0;
 FrcResult lastResult = FrcResult::None;
 int16_t lastCorrection = 0;
-bool calibrating = false;  // FRC is running (about 1 s)
+bool calibrating = false;  // about 1 s
 
-// Drawing the display holds the program for about 0.2 s, and a quick press can begin and
-// end within that time, unseen by buttonPressed(). So an interrupt watches the pin as well
-// and notes a press that held it low for at least 20 ms (shorter = a bounce or noise).
-// The same as in co2_monitor.
-volatile bool buttonLow = false;       // the interrupt saw the pin go low
+// An interrupt also notes presses, as drawing (0.2 s) can hide a quick one (as in co2_monitor)
+volatile bool buttonLow = false;
 volatile uint32_t buttonLowSince = 0;  // micros()
 volatile bool buttonPressSeen = false;
 
@@ -89,8 +65,7 @@ void onButtonChange() {
   }
 }
 
-// Debounced, the button pulls the pin to GND. true once per press, as it goes down (or
-// after a whole press the interrupt saw while the display was drawn).
+// Debounced, true once per press
 bool buttonPressed() {
   static bool stableState = HIGH;
   static bool lastReading = HIGH;
@@ -104,7 +79,7 @@ bool buttonPressed() {
   if (millis() - lastChange > 30 && reading != stableState) {
     stableState = reading;
     if (stableState == LOW) return true;
-    buttonPressSeen = false;  // this press has been seen here
+    buttonPressSeen = false;  // seen here
     return false;
   }
   if (stableState == HIGH && reading == HIGH && buttonPressSeen && millis() - lastChange > 30) {
@@ -114,10 +89,8 @@ bool buttonPressed() {
   return false;
 }
 
-// Both LEDs keep their last colour through an upload (for example the CO2 colour from
-// co2_monitor), so they are switched off. The 8 mm LED (PL9823) takes slower bits than
-// rgbLedWrite() sends, so the RMT sends it 24 zero bits directly, as in co2_monitor:
-// 20 MHz, a 0 is 0.35 us high and 1.35 us low.
+// LEDs keep their colour through an upload. The RMT sends the PL9823 24 zero bits, see
+// pl9823Write() in co2_monitor.
 void ledsOff() {
   rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
   if (!rmtInit(LED_PIN, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 20000000)) {
@@ -138,7 +111,7 @@ bool readyForFrc() {
   return millis() - measuringSince >= MIN_RUN_TIME_MS;
 }
 
-// Difference between the highest and lowest reading of the last minute
+// Highest minus lowest reading of the last minute
 uint16_t spreadPpm() {
   uint16_t lowest = 0xFFFF;
   uint16_t highest = 0;
@@ -149,7 +122,7 @@ uint16_t spreadPpm() {
   return highest - lowest;
 }
 
-// The BMP580's address depends on its jumper, so both are tried
+// Its jumper sets the address
 bool initBmp580() {
   for (uint8_t address : {0x46, 0x47}) {
     if (bmp.begin(address, &Wire)) {
@@ -161,8 +134,7 @@ bool initBmp580() {
   return false;
 }
 
-// Reads the pressure and sends it to the SCD-41 when it has moved by SCD_PRESSURE_STEP_HPA
-// (the SCD-41 takes whole hPa, 700-1200, also while it measures)
+// Docs 6, "Air pressure for the SCD-41"
 void updatePressure() {
   pressureHpa = bmp.performReading() ? bmp.pressure : NAN;
   if (isnan(pressureHpa) || pressureHpa < 700 || pressureHpa > 1200) return;
@@ -184,7 +156,7 @@ void startMeasuring() {
 
 // ---------- Display ----------
 
-// The built-in font is 6 x 8 pixels per character at size 1, 12 x 16 at size 2, ...
+// The built-in font is 6 x 8 pixels per character at size 1
 int16_t textWidth(const char *text, uint8_t size) {
   return strlen(text) * 6 * size;
 }
@@ -204,7 +176,7 @@ void printRight(const char *text, uint8_t size, int16_t y) {
   printAt(text, size, OLED_SIZE - textWidth(text, size), y);
 }
 
-// One line of the table: the name on the left, the value on the right
+// One line of the table
 void printLine(int16_t y, const char *name, const char *value) {
   printAt(name, 1, 0, y);
   printRight(value, 1, y);
@@ -231,13 +203,12 @@ void drawScreen() {
   printRight("calibration", 1, 1);
   display.drawFastHLine(0, 10, OLED_SIZE, SSD1327_WHITE);
 
-  // CO2 value, large and centred
   if (co2Ppm > 0) {
     snprintf(text, sizeof text, "%u", co2Ppm);
     if (strlen(text) <= 4) {
       printCentred(text, 5, 20);  // 30 x 40 pixels per digit
     } else {
-      printCentred(text, 4, 23);  // 10000 ppm and more: 5 digits only fit smaller
+      printCentred(text, 4, 23);  // 5 digits, from 10000 ppm
     }
   } else {
     printCentred("measuring...", 1, 34);  // the first value comes within 5 s
@@ -270,13 +241,13 @@ void drawScreen() {
   if (lastResult == FrcResult::Done) {
     snprintf(text, sizeof text, "%+d ppm", lastCorrection);
   } else if (lastResult == FrcResult::Failed) {
-    strcpy(text, "failed");  // measuring starts again; press again after the countdown
+    strcpy(text, "failed");  // wait for the countdown, then press again
   } else {
     strcpy(text, "none yet");
   }
   printLine(102, "Last FRC", text);
 
-  // Bottom: the countdown, or a white bar when the button may be pressed
+  // Countdown, or a white bar when it is ready
   if (calibrating) {
     printCentred("calibrating", 1, 117);
   } else if (readyForFrc()) {
@@ -291,7 +262,7 @@ void drawScreen() {
   display.display();
 }
 
-// A short message in the middle of the screen, for errors at the start
+// For errors at the start
 void drawMessage(const char *line1, const char *line2) {
   display.clearDisplay();
   printCentred(line1, 1, 52);
@@ -303,7 +274,7 @@ void performFrc() {
   Serial.printf("Running forced recalibration to %u ppm ...\n", FRC_TARGET_PPM);
   calibrating = true;
   if (displayFound) drawScreen();
-  scd4x.stopPeriodicMeasurement();  // the library waits the required 500 ms
+  scd4x.stopPeriodicMeasurement();  // waits 500 ms
   uint16_t correction = 0xFFFF;
   int16_t error = scd4x.performForcedRecalibration(FRC_TARGET_PPM, correction);
   if (error != 0 || correction == 0xFFFF) {
@@ -332,7 +303,7 @@ void setup() {
   displayFound = display.begin(OLED_ADDRESS);
   if (displayFound) {
     display.setRotation(OLED_ROTATION);
-    display.setTextWrap(false);  // as in co2_monitor: text that ends at the right edge stays on its line
+    display.setTextWrap(false);  // or text that ends at the right edge would wrap
     display.setContrast(OLED_CONTRAST);
     drawMessage("FRC calibration", "starting...");
   } else {
@@ -340,7 +311,7 @@ void setup() {
   }
 
   scd4x.begin(Wire, SCD41_I2C_ADDR_62);
-  scd4x.wakeUp();  // returns an error if the sensor was not asleep - that's fine
+  scd4x.wakeUp();  // an error is fine: it was not asleep
   scd4x.stopPeriodicMeasurement();
   scd4x.reinit();
 

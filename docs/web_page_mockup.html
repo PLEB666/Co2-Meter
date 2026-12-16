@@ -1,10 +1,8 @@
 <!doctype html>
 <!-- Made by firmware/co2_monitor/web/make_web_page.ps1 from index.html and mockup.js - change those, not this file. -->
 <!--
-  CO2 monitor web page. The firmware serves a compressed copy (web_page.h).
-  After changing this file, run make_web_page.ps1 and upload the firmware again.
-  To try changes without uploading, open this file in a browser with the monitor's
-  address added: index.html?device=192.168.178.40
+  CO2 monitor web page (docs section 8). After a change run make_web_page.ps1 and upload.
+  To try it without an upload: index.html?device=192.168.178.40 (docs 8.6).
 -->
 <html lang="en">
 <head>
@@ -14,7 +12,7 @@
 <link id="icon" rel="icon" href="data:,">
 <title>CO2 monitor mockup</title>
 <script>
-// Light or dark before anything is drawn: the saved choice, otherwise the device setting
+// Before anything is drawn: the saved choice, otherwise the device setting
 var themeChoice = 'auto';
 try { themeChoice = localStorage.getItem('theme') || 'auto'; } catch (e) {}
 function applyTheme() {
@@ -315,17 +313,16 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
 </main>
 
 <script>
-// Mockup of the monitor (docs section 8.7): answers the page's /api/... requests in the
-// browser with made-up values, so the page can be seen without a monitor.
-// make_web_page.ps1 puts it into docs/web_page_mockup.html, in front of the page's own script.
+// Mockup of the monitor (docs 8.7): answers the page's /api/... requests with made-up values.
+// make_web_page.ps1 puts it in front of the page's own script.
 (function () {
   'use strict';
-  const DAY = 86400, START = Math.floor(Date.now() / 1000 / DAY) * DAY - 6 * DAY;  // 7 days of values
+  const DAY = 86400, START = Math.floor(Date.now() / 1000 / DAY) * DAY - 6 * DAY;  // 7 days
   const nowS = () => Math.floor(Date.now() / 1000);
   const wiggle = t => { const x = Math.sin(t * 12.9898) * 43758.5453; return x - Math.floor(x) - 0.5; };
   const daily = (h, peak) => Math.cos(2 * Math.PI * (h - peak) / 24);  // 1 at the peak hour, -1 twelve hours later
 
-  // Made-up values at a time: a daily rhythm plus a little noise
+  // A daily rhythm plus a little noise
   function values(t) {
     const d = new Date(t * 1000), h = d.getHours() + d.getMinutes() / 60;
     return {
@@ -337,7 +334,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     };
   }
 
-  // Stored values as the monitor sends them: 14 bytes per minute or 5 minutes
+  // The monitor's binary records (docs 7.7)
   function records(res, from, to) {
     const step = res * 60, list = [];
     for (let t = Math.ceil(Math.max(from, START) / step) * step; t < to && t + step <= nowS(); t += step) list.push(t);
@@ -388,7 +385,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
       return {auto: device.auto, brightness: device.auto ? 40 : device.level};
     }
     if (path === '/api/display') return {displayTime: device.displayTime = +q.get('time')};
-    if (path === '/api/sound') {  // no speaker here, so the test beep is silent
+    if (path === '/api/sound') {  // no speaker here, the test beep is silent
       if (q.has('volume')) device.volume = +q.get('volume');
       if (q.has('mute')) device.mute = q.get('mute') === '1';
       return {volume: device.volume, mute: device.mute};
@@ -396,7 +393,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     return null;
   }
 
-  // Requests to /api/... are answered here instead of by a monitor
+  // /api/... is answered here
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, options) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href), at = url.pathname.indexOf('/api/');
@@ -406,7 +403,7 @@ footer{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
     return Promise.resolve(new Response(body, {status: a === null ? 404 : 200}));
   };
 
-  // A note at the top, so nobody takes the values for real ones
+  // A note at the top, so nobody takes the values for real
   document.addEventListener('DOMContentLoaded', () => {
     const note = document.createElement('div');
     note.className = 'card';
@@ -429,7 +426,7 @@ const SERIES = [
   {key: 'pres', name: 'Air pressure', unit: 'hPa', dec: 1, minRange: 3},
 ];
 const RATINGS = [['Good', 'good'], ['OK', 'ok'], ['Ventilate', 'vent'], ['Bad air', 'bad']];
-// Tab icon colour for each CO2 rating (the LED's steps), grey while there is no live value
+// Tab icon for each CO2 rating, grey without a live value
 const ICON_COLOURS = ['#1e7a3a', '#5aa832', '#e8890c', '#d23a2e'], ICON_GREY = '#8a919c';
 const LEVEL_NAMES = {1: '1-minute values', 5: '5-minute values'};
 
@@ -463,7 +460,7 @@ async function get(path, options) {
   return r;
 }
 
-// Turns the binary records of /api/data into objects (layout in history.cpp)
+// The binary records of /api/data as objects (docs 7.7)
 function parse(buffer, res) {
   const v = new DataView(buffer), size = 14, out = [];
   const co2 = o => v.getUint16(o, true) || null;
@@ -471,7 +468,7 @@ function parse(buffer, res) {
   const hum = o => { const x = v.getUint16(o, true); return x === 65535 ? null : x / 100; };
   const pres = o => { const x = v.getUint16(o, true); return x ? x / 10 : null; };
   const voc = o => (v.getUint16(o, true) & 0x7fff) || null;
-  const vl = o => (v.getUint16(o, true) & 0x8000) !== 0;  // the VOC algorithm was still learning
+  const vl = o => (v.getUint16(o, true) & 0x8000) !== 0;  // still learning
   for (let o = 0; o + size <= buffer.byteLength; o += size) {
     const t = v.getUint32(o, true), p = {t, r: res, m: t + res * 30};  // m = middle of the period
     Object.assign(p, {co2: co2(o + 4), tmp: tmp(o + 6), hum: hum(o + 8), pres: pres(o + 10), voc: voc(o + 12), vl: vl(o + 12)});
@@ -482,7 +479,7 @@ function parse(buffer, res) {
 
 const getRecords = async (res, from, to) => parse(await (await get(`/api/data?res=${res}&from=${from}&to=${to}`)).arrayBuffer(), res);
 
-// Oldest stored time over all levels, 0 if nothing is stored
+// 0 = nothing stored
 function oldestData() {
   const v = info && info.oldest ? Object.values(info.oldest).filter(Boolean) : [];
   return v.length ? Math.min(...v) : 0;
@@ -500,28 +497,27 @@ async function loadLive() {
   showLive();
 }
 
-// Sleep mode: the LED dark with the display, a moon on the display, no sound
+// Docs 6, "Sleep mode"
 let sleepBusy = false;
 async function toggleSleep() {
   const b = $('sleep'), on = b.getAttribute('aria-checked') !== 'true';
   sleepBusy = true;
   b.disabled = true;
   b.setAttribute('aria-checked', on);
-  liveToken++;  // a reading already on its way still has the old state
+  liveToken++;  // drops a reading on its way with the old state
   try { live.sleep = (await (await get('/api/sleep?on=' + (on ? 1 : 0), {method: 'POST'})).json()).sleep; } catch (e) {}
   sleepBusy = false;
   showLive();
 }
 
-// ---------- Sleep schedule ----------
-// Sleep mode goes on at the start time and off at the wake time, on the chosen days (the
-// days on which it goes on). The card edits a copy (plan); Save sends it to the monitor.
-const ROW = 36;  // height of one number in a time wheel, px
+// ---------- Sleep schedule (docs 6, "Sleep schedule") ----------
+// The card edits a copy (plan), Save sends it
+const ROW = 36;  // height of a number in a wheel, px
 const WEEKDAYS = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString([], {weekday: 'short'}));  // Monday first
 const hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
-let plan = null;  // the schedule in the open card: {on, start, end, days}, start and end in minutes after midnight
+let plan = null;  // {on, start, end, days} in the open card, minutes after midnight
 
-// The chosen days, runs of three or more shortened: "Mon-Fri, Sun"
+// Runs of three or more days shortened: "Mon-Fri, Sun"
 function daysText(days) {
   if (days === 127) return 'every day';
   const parts = [];
@@ -552,7 +548,7 @@ function setWheel(w, v, smooth) {
   markWheel(w, v);
 }
 
-// A time wheel: swipe, mouse wheel (one number per notch), arrow keys or a tap on a number
+// Swipe, mouse wheel, arrow keys or a tap on a number
 function makeWheel(w) {
   const max = +w.dataset.max;
   let timer = 0, want = null, sum = 0;
@@ -601,19 +597,17 @@ function showPlan() {
   $('schedsave').disabled = err;
 }
 
-// The schedule is a second view inside the settings popup. byKeyboard: opened with Enter
-// or Space, so the focus moves along.
+// A second view in the settings popup. byKeyboard: the focus moves along
 function openSchedule(byKeyboard) {
   plan = Object.assign({}, live.schedule);
   closeTimeMenu();
   $('setmain').hidden = true;
-  $('schedview').hidden = false;  // before the wheels are set, hidden ones can't scroll
+  $('schedview').hidden = false;  // first, hidden wheels can't scroll
   [Math.floor(plan.start / 60), plan.start % 60, Math.floor(plan.end / 60), plan.end % 60].forEach((v, i) => setWheel($('w' + i), v));
   showPlan();
   if (byKeyboard) $('schedon').focus();
 }
 
-// Back to the main view of the settings
 function closeSchedule() {
   plan = null;
   const focused = $('schedview').contains(document.activeElement);
@@ -625,7 +619,7 @@ function closeSchedule() {
 async function saveSchedule() {
   const p = plan;
   $('schedsave').disabled = true;
-  liveToken++;  // a reading already on its way still has the old schedule
+  liveToken++;  // drops a reading on its way with the old schedule
   try {
     const r = await (await get(`/api/schedule?on=${+p.on}&start=${p.start}&end=${p.end}&days=${p.days}`, {method: 'POST'})).json();
     Object.assign(live, {schedule: r.schedule, sleep: r.sleep});
@@ -638,19 +632,17 @@ async function saveSchedule() {
   showLive();
 }
 
-// Brightness of the display and LED together. Auto: the light sensor sets it.
-// Moving the slider switches Auto off and sends the level while it moves, one request
-// at a time, always the newest level.
+// Docs 6, "Brightness". While the slider moves: one request at a time, always the newest level
 let brightWish = null, brightSending = false, brightMoved = 0;
 async function sendBrightness(query) {
   brightWish = query;
   brightMoved = Date.now();
-  if (brightSending) return;  // the loop below sends the newest wish next
+  if (brightSending) return;  // the loop below sends it
   brightSending = true;
   while (brightWish) {
     const q = brightWish;
     brightWish = null;
-    liveToken++;  // a reading already on its way still has the old state
+    liveToken++;  // drops a reading on its way with the old state
     try {
       const r = await (await get('/api/brightness?' + q, {method: 'POST'})).json();
       Object.assign(live, {brightness: r.brightness, autoBrightness: r.auto});
@@ -660,9 +652,7 @@ async function sendBrightness(query) {
   showLive();
 }
 
-// How long the monitor's display stays on after a press of its button (in sleep mode the
-// LED with it). A blue chip with the time opens a small menu; the chosen time is filled in
-// blue. The monitor saves the choice at once.
+// The display time: a chip that opens a small menu (docs 8.3)
 const DISPLAY_TIMES = {30: '30 s', 60: '1 min', 120: '2 min'};
 let displayTime = null, displayBusy = false, timeMenuOpen = false;
 
@@ -672,7 +662,7 @@ function showDisplayTime(t) {
   for (const o of $('dispmenu').children) o.setAttribute('aria-selected', +o.dataset.v === t);
 }
 
-// byKeyboard: opened with Enter, Space or an arrow key, so the focus moves to the chosen time
+// byKeyboard: the focus moves to the chosen time
 function openTimeMenu(byKeyboard) {
   timeMenuOpen = true;
   $('dispmenu').hidden = false;
@@ -680,7 +670,7 @@ function openTimeMenu(byKeyboard) {
   if (byKeyboard) ($('dispmenu').querySelector('[aria-selected=true]') || $('dispmenu').firstElementChild).focus();
 }
 
-// focusButton: the focus goes back to the chip (closed from the keyboard or with a choice)
+// focusButton: the focus goes back to the chip
 function closeTimeMenu(focusButton) {
   if (!timeMenuOpen) return;
   timeMenuOpen = false;
@@ -694,14 +684,13 @@ async function chooseDisplayTime(t) {
   if (t === displayTime) return;
   showDisplayTime(t);
   displayBusy = true;
-  liveToken++;  // a reading already on its way still has the old time
+  liveToken++;  // drops a reading on its way with the old time
   try { live.displayTime = (await (await get('/api/display?time=' + t, {method: 'POST'})).json()).displayTime; } catch (e) {}
   displayBusy = false;
   showLive();
 }
 
-// Arrow keys, Home and End move through the menu (an arrow on the closed chip opens it);
-// Tab leaves it and closes it
+// Arrow keys, Home and End move through the menu, Tab closes it
 function timeMenuKey(e) {
   const opts = [...$('dispmenu').children], i = opts.indexOf(document.activeElement);
   if (e.key === 'Tab') {
@@ -723,19 +712,17 @@ function showBrightness(level, auto) {
   $('brightbox').classList.toggle('auto', auto);
 }
 
-// Speaker volume and mute. In sleep mode the monitor stays silent whatever is set here.
-// Moving the slider switches mute off and sends the volume while it moves, like the
-// brightness; letting go of it plays a test beep at the new volume.
+// Docs 6, "Sound and the CO2 alarm". Sent like the brightness
 let soundWish = null, soundSending = false, soundMoved = 0;
 async function sendSound(query) {
   soundWish = query;
   soundMoved = Date.now();
-  if (soundSending) return;  // the loop below sends the newest wish next
+  if (soundSending) return;  // the loop below sends it
   soundSending = true;
   while (soundWish) {
     const q = soundWish;
     soundWish = null;
-    liveToken++;  // a reading already on its way still has the old state
+    liveToken++;  // drops a reading on its way with the old state
     try {
       const r = await (await get('/api/sound?' + q, {method: 'POST'})).json();
       Object.assign(live, {volume: r.volume, mute: r.mute});
@@ -755,7 +742,7 @@ function showSound(level, muted) {
   let note = 'Letting go of the slider plays a test beep.';
   const a = live && live.alarm;
   if (a) {
-    // "once at 1250, twice at 1500, 3 times at 1750 and 4 times at 2000 ppm", "15, 12, 8 or 5"
+    // "once at 1250, twice at 1500, 3 times at 1750 ...", "15, 12, 8 or 5"
     const list = (xs, last) => xs.length > 1 ? xs.slice(0, -1).join(', ') + last + xs[xs.length - 1] : xs[0];
     const steps = a.repeatMin.map((m, i) => (i ? i > 1 ? i + 1 + ' times' : 'twice' : 'once') + ' at ' + (a.fromPpm + i * a.stepPpm));
     note = `Beeps ${list(steps, ' and ')} ppm, again every ${list(a.repeatMin, ' or ')} min while the CO₂ stays at that step. ` + note;
@@ -767,10 +754,8 @@ function showSound(level, muted) {
   $('soundnote').textContent = note;
 }
 
-// ---------- Settings popup ----------
-// The gear opens it: brightness, display time, sleep mode with its schedule, sound and colour theme.
-// It hangs below the gear, over the darkened page, with its right edge under the gear's
-// where there is room; the little arrow on top points at the gear.
+// ---------- Settings popup (docs 8.3) ----------
+// Below the gear, right edges in line where there is room, its arrow points at the gear
 let settingsOpen = false;
 
 function placeSettings() {
@@ -782,7 +767,7 @@ function placeSettings() {
   c.style.setProperty('--ax', g.left + g.width / 2 - left - 6 + 'px');
 }
 
-// byKeyboard: opened with Enter or Space, so the focus moves into the popup
+// byKeyboard: the focus moves into the popup
 function openSettings(byKeyboard) {
   settingsOpen = true;
   plan = null;
@@ -797,14 +782,13 @@ function openSettings(byKeyboard) {
 function closeSettings() {
   closeTimeMenu();
   settingsOpen = false;
-  plan = null;  // a schedule that wasn't saved is dropped
+  plan = null;  // drops a schedule that wasn't saved
   if ($('setcard').contains(document.activeElement)) $('gear').focus();
   $('setback').hidden = $('setcard').hidden = true;
   $('gear').setAttribute('aria-expanded', false);
 }
 
-// Rating badge for a value, with the limits good below, OK below, ventilate below.
-// Returns the rating (0 good ... 3 bad air), -1 without a value.
+// Sets the badge and returns the rating, 0 good ... 3 bad air, -1 = no value
 function rate(b, value, limits) {
   if (value == null || !limits) {
     b.textContent = '';
@@ -818,7 +802,7 @@ function rate(b, value, limits) {
   return i;
 }
 
-// Tab icon: a "CO2" badge in the colour of the CO2 rating, grey for -1
+// Tab icon in the rating's colour, -1 = grey
 let iconColour = '';
 function showIcon(rating) {
   const c = rating >= 0 ? ICON_COLOURS[rating] : ICON_GREY;
@@ -850,7 +834,7 @@ function showLive() {
   $('schedtext').textContent = sch && sch.on ? hm(sch.start) + '-' + hm(sch.end) : 'Schedule';
   $('schedbtn').title = sch && sch.on ? scheduleText(sch) : 'Sleep schedule: sleep mode goes on and off by itself at set times';
   $('bright').disabled = $('autobright').disabled = !(ok && live.brightness != null);
-  // Not while a slider is being moved, so it doesn't jump back under the finger
+  // Not while a slider moves, or it would jump back under the finger
   if (ok && live.brightness != null && !brightSending && Date.now() - brightMoved > 2000) showBrightness(live.brightness, live.autoBrightness);
   if (!displayBusy) {
     const t = ok && live.displayTime != null;
@@ -862,7 +846,7 @@ function showLive() {
   $('vol').disabled = $('mute').disabled = !sound;
   if (sound && !soundSending && Date.now() - soundMoved > 2000) showSound(live.volume, live.mute);
   else if (live && live.volume != null) showSound(+$('vol').value, $('mute').getAttribute('aria-checked') === 'true');
-  // The chips next to the gear
+  // Chips next to the gear
   $('flagsleep').hidden = !(live && live.sleep);
   $('flagmute').hidden = !(live && live.mute);
   if (!live) { showIcon(-1); return; }
@@ -883,7 +867,6 @@ function showLive() {
   }
   showIcon(ok ? rating : -1);
   rate($('vocbadge'), warm ? null : live.voc, live.vocLimits);
-  // The VOC index needs a few hours to learn the room's usual air after a fresh start
   let note = '';
   if (!warm && live.voc != null && live.vocLearnLeft > 0) {
     const min = Math.ceil(live.vocLearnLeft / 60), h = Math.floor(min / 60);
@@ -909,7 +892,7 @@ async function loadMonth() {
   try {
     const days = await (await get(`/api/days?from=${dayStart(y, m, 0)}&to=${dayStart(y, m + 1, 2)}`)).json();
     if (token !== monthToken) return;
-    // The monitor counts days in UTC; mark every local day that overlaps one with values
+    // The monitor counts UTC days, so mark every local day that overlaps one with values
     const found = {}, n = new Date(y, m + 1, 0).getDate();
     for (let d = 1; d <= n; d++) {
       const s = dayStart(y, m, d), e = dayStart(y, m, d + 1);
@@ -968,8 +951,7 @@ function windowTimes() {
   return {start, end};
 }
 
-// Values for a time range. The newest part comes from the 1-minute values, the
-// older part from the 5-minute values, as far as each level goes back.
+// The 1-minute values as far as they go back, the 5-minute values before that
 async function fetchRange(start, end) {
   const o = info.oldest, parts = [];
   for (const [res, from] of [[1, o.m1 || start], [5, o.m5]]) {
@@ -982,7 +964,6 @@ async function fetchRange(start, end) {
   return parts.flat();
 }
 
-// Shows the last few hours, up to now
 function showLast(hours) {
   lastHours = hours;
   const n = new Date(), s = new Date(n.getTime() - hours * 3600000), hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -992,7 +973,6 @@ function showLast(hours) {
   loadChart();
 }
 
-// The time shown in the graph, in words
 function windowText() {
   const s = new Date(win.start * 1000), e = new Date(win.end * 1000), times = `${clock(win.start)}–${clock(win.end)}`;
   const day = d => d.toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short'});
@@ -1056,14 +1036,14 @@ function drawChart() {
   message('');
 
   const W = $('wrap').clientWidth, narrow = W < 520, L = narrow ? 38 : 46, R = 10, PH = narrow ? 100 : 124, G = 42, T0 = 22;
-  const B = T0 + act.length * (PH + G) - G, H = B + 6;  // B = bottom of the last graph
+  const B = T0 + act.length * (PH + G) - G, H = B + 6;  // bottom of the last graph
   const X = t => L + (t - win.start) / (win.end - win.start) * (W - L - R);
   let o = '';
   act.forEach((s, i) => {
     const top = T0 + i * (PH + G), k = s.key, vals = [];
     for (const p of points) if (p[k] != null) vals.push(p[k]);
     o += `<text class="pl" x="${L}" y="${top - 9}">${s.name}${s.unit ? ` (${s.unit})` : ''}</text>`;
-    if (k === 'voc' && points.some(p => p.vl && p.voc != null)) {  // key for the lighter shade, after the name
+    if (k === 'voc' && points.some(p => p.vl && p.voc != null)) {  // key for the lighter shade
       o += `<line class="ln s-vocl" x1="${L + 76}" x2="${L + 94}" y1="${top - 13}" y2="${top - 13}"/><text x="${L + 100}" y="${top - 9}">still learning</text>`;
     }
     if (!vals.length) {
@@ -1082,7 +1062,7 @@ function drawChart() {
     const lims = live && {co2: live.limits, voc: live.vocLimits}[k];
     if (lims) for (const lim of lims) if (lim > lo && lim < hi) o += `<line class="lim" x1="${L}" x2="${W - R}" y1="${Y(lim)}" y2="${Y(lim)}"/>`;
 
-    // Lines break where values are missing for more than 2.5 periods
+    // A gap of more than 2.5 periods breaks the line
     const runs = [];
     let run = [];
     for (const p of points) {
@@ -1091,14 +1071,14 @@ function drawChart() {
       if (p[k] != null) run.push(p);
     }
     if (run.length) runs.push(run);
-    // The VOC line is drawn in a lighter shade where the algorithm was still learning
+    // Lighter where the VOC algorithm was still learning
     for (const r of runs) {
       const parts = [];
       let part = [r[0]];
       for (let i = 1; i < r.length; i++) {
         if (k === 'voc' && r[i].vl !== r[i - 1].vl) {
           if (part.length > 1) parts.push(part);
-          part = [r[i - 1]];  // joins the two shades without a gap
+          part = [r[i - 1]];  // no gap between the two shades
         }
         part.push(r[i]);
       }
@@ -1115,9 +1095,8 @@ function drawChart() {
   svg.setAttribute('height', H);
   svg.innerHTML = o;
 
-  // Time labels in their own strip below the graphs. It stays at the bottom of the screen
-  // until the end of the graphs scrolls up to it. Every label is centred on its time, at
-  // even steps of 10 min to 12 h, as many as fit ("00:00" plus a gap = 50 px).
+  // Time labels in their own strip, which stays at the bottom of the screen. Even steps of 10 min
+  // to 12 h, as many as fit (50 px each).
   const AH = 24, span = win.end - win.start, fit = Math.max(2, Math.floor((W - L - R) / 50));
   const step = [600, 900, 1800, 3600, 7200, 10800, 21600, 43200].find(s => span / s <= fit) || 43200;
   const offset = -new Date(win.start * 1000).getTimezoneOffset() * 60;
@@ -1134,7 +1113,7 @@ function drawChart() {
   markStuck();
 }
 
-// A line above the time labels while they stand in for the end of the graphs further down
+// A line above the time labels while the graphs go on below the screen
 function markStuck() {
   const axis = $('axis');
   axis.classList.toggle('stuck', !!geo && axis.getBoundingClientRect().bottom < $('wrap').getBoundingClientRect().bottom - 1);
@@ -1170,7 +1149,7 @@ function showTip(e) {
   tip.style.display = 'block';
   const w = tip.offsetWidth, th = tip.offsetHeight, y = e.clientY - r.top;
   tip.style.left = (cx + 14 + w > geo.W ? Math.max(0, cx - 14 - w) : cx + 14) + 'px';
-  // Next to the mouse, or above the finger, and always inside the part of the graphs on screen
+  // Next to the mouse or above the finger, always on screen
   const lo = Math.max(0, 8 - r.top), hi = $('axis').getBoundingClientRect().top - r.top - th - 6;
   tip.style.top = Math.max(lo, Math.min(hi, e.pointerType === 'touch' ? y - th - 36 : y - th / 2)) + 'px';
 }
@@ -1183,20 +1162,19 @@ function hideTip() {
 
 // ---------- Download ----------
 
-// Start of the time a level keeps (the monitor deletes older files)
+// The monitor deletes older files
 function keptFrom(res) {
   const days = info.keepDays[{1: 'm1', 5: 'm5'}[res]];
   return days ? Math.floor(now() / DAY - days) * DAY : 0;
 }
 
-// Finest level that still keeps the start date. The monitor's days are UTC days,
-// so a local day may begin up to a day earlier.
+// The finest level that still has the start date. A local day may begin in the UTC day before.
 function bestLevel(start) {
   return start + DAY > keptFrom(1) ? 1 : 5;
 }
 
 function toCsv(rows) {
-  // The browser's number format, so Excel splits the columns (22,5 and ; in German, for example)
+  // The browser's number format, so Excel splits the columns (docs 8.4)
   const comma = (1.5).toLocaleString().includes(','), sep = comma ? ';' : ',';
   const num = (v, d) => v == null ? '' : comma ? v.toFixed(d).replace('.', ',') : v.toFixed(d);
   const local = t => { const d = new Date(t * 1000); return isoDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -1218,7 +1196,7 @@ function saveFile(name, text) {
 }
 
 function setDownloadDates() {
-  // How far back the two finer levels go, as set in the monitor's firmware
+  // How far back each level goes
   const back = d => d >= 730 ? `${Math.round(d / 365.25)} years` : `${d} days`;
   for (const res of [1, 5]) {
     const days = info.keepDays[{1: 'm1', 5: 'm5'}[res]];
@@ -1287,8 +1265,7 @@ function setup() {
   $('schedon').onclick = () => { plan.on = !plan.on; showPlan(); };
   $('schedsave').onclick = saveSchedule;
   $('schedcancel').onclick = $('schedreturn').onclick = closeSchedule;
-  // Escape: closes the time menu, goes from the schedule back to the settings, and from
-  // there out of the popup
+  // Escape: one step back, from the menu or the schedule to the settings, then out
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (timeMenuOpen) closeTimeMenu(true);
@@ -1335,7 +1312,7 @@ function setup() {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     selectDay(new Date(view.y, view.m, +b.dataset.d));
-    if (lastHours) $('from').value = $('to').value = '00:00';  // a day after "Last … h": the whole day
+    if (lastHours) $('from').value = $('to').value = '00:00';  // after "Last … h": the whole day
     lastHours = 0;
     loadChart();
   };
@@ -1361,7 +1338,7 @@ function setup() {
   wrap.onpointerleave = () => { ptr = null; hideTip(); };
   let resizeTimer;
   addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (geo) drawChart(); if (settingsOpen) placeSettings(); }, 150); });
-  // The mouse wheel moves the graphs under a resting mouse: move the box along with them
+  // Scrolling moves the graphs under a resting mouse, so move the box too
   addEventListener('scroll', () => { markStuck(); if (ptr) showTip(ptr); }, {passive: true});
 
   $('dl').onclick = download;
@@ -1383,8 +1360,7 @@ async function start() {
   loadMonth();
   loadChart();
 
-  // Every minute: follow new values while the graph shows the current time.
-  // "Last … h" moves along, so it keeps ending now.
+  // Every minute: new values, if the graph shows the current time
   let minutes = 0;
   setInterval(async () => {
     minutes++;

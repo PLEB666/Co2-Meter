@@ -1,6 +1,5 @@
-// Template for secrets.h. Copy this file to secrets.h (same folder) and enter
-// your Wi-Fi network there. secrets.h is listed in .gitignore and never committed.
-// The ESP32-C6 only uses 2.4 GHz Wi-Fi.
+// Copy this file to secrets.h (same folder) and enter your 2.4 GHz Wi-Fi there (docs 5.8).
+// Git ignores secrets.h.
 #pragma once
 
 constexpr char WIFI_SSID[] = "your-wifi-name";
